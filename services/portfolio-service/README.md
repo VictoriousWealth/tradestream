@@ -315,3 +315,6 @@ kafka-consumer-groups --bootstrap-server localhost:9092 \
 
 ---
 
+## Platform video demo
+
+[Watch the 55-second TradeStream order-flow demo](../../docs/videos/README.md). The matching example is locally verified with mocked storage and publishing; downstream service views illustrate the documented contracts.
