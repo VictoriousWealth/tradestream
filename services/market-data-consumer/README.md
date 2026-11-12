@@ -258,3 +258,7 @@ Part of a larger trading microservice suite: orders are placed via `orders-servi
 * If you publish externally, add a short **OpenAPI snippet** and a **Postman collection** next to this doc.
 
 ---
+
+## Platform video demo
+
+[Watch the 55-second TradeStream order-flow demo](../../docs/videos/README.md). The matching example is locally verified with mocked storage and publishing; downstream service views illustrate the documented contracts.
