@@ -316,3 +316,7 @@ docker run -p 8082:8082 --env-file .env -v $PWD/secrets:/run/secrets tradestream
 ```
 
 ---
+
+## Platform video demo
+
+[Watch the 55-second TradeStream order-flow demo](../../docs/videos/README.md). The matching example is locally verified with mocked storage and publishing; downstream service views illustrate the documented contracts.
