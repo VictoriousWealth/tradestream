@@ -25,6 +25,14 @@
 
 ---
 
+## Video demo
+
+[![Watch the 55-second TradeStream demo](docs/videos/desktop.jpg)](docs/videos/desktop.mp4)
+
+[Watch / download MP4](docs/videos/desktop.mp4) · [Portfolio player](https://nick-efe-oni.dev/projects/tradestream.html#demo) · [Visual description and verification scope](docs/videos/README.md)
+
+Follow one fictional order through price–time matching, two executions, event fan-out, transaction journals and a portfolio projection. The original matching engine was verified locally with mocked storage and publishing. Downstream views illustrate the documented contracts; this is not a recording of the full distributed stack. Educational simulation, no real money. Original instrumental music requires no attribution.
+
 ## TL;DR
 
 * **Edge security:** Spring Cloud **API Gateway** (Java 21) validates **PS256 JWT** at the perimeter, injects `X-Request-Id`, applies **Resilience4j** circuit breakers, and **Redis** IP rate limits **login**.
