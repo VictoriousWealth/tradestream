@@ -1,0 +1,1 @@
+Original procedural instrumental generated for this demo; no music attribution required. Source code and contracts from the author’s TradeStream repository at fc8e150. Synthetic DEMO orders; locally verified matching engine with mocked repository and publisher. Downstream flow illustrated from source, not a live stack recording.
