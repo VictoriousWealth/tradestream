@@ -261,3 +261,7 @@ SPRING_FLYWAY_LOCATIONS=classpath:db/migration
 **Useful cURL header reminder:** `-H "X-Internal-Caller: api-gateway"` (required)&#x20;
 
 ---
+
+## Platform video demo
+
+[Watch the 55-second TradeStream order-flow demo](../../docs/videos/README.md). The matching example is locally verified with mocked storage and publishing; downstream service views illustrate the documented contracts.
