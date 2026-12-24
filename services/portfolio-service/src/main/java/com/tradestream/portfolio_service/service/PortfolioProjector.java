@@ -3,6 +3,7 @@ package com.tradestream.portfolio_service.service;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import com.tradestream.shared.Instruments;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,12 +33,14 @@ public class PortfolioProjector {
     var price  = nz(e.getPrice());
     var qtyEvt = nz(e.getQuantity());
 
+    if (qtyEvt.signum() <= 0 || price.signum() <= 0) throw new IllegalArgumentException("Invalid trade");
+    boolean starter = Instruments.SYMBOLS.contains(ticker);
     var existing = posRepo.lockByUserAndTicker(userId, ticker)
         .orElse(Position.builder()
             .userId(userId)
             .ticker(ticker)
-            .quantity(BigDecimal.ZERO)
-            .avgCost(null)
+            .quantity(starter ? Instruments.STARTING_QUANTITY : BigDecimal.ZERO)
+            .avgCost(starter ? Instruments.STARTING_PRICE : null)
             .realizedPnl(BigDecimal.ZERO)
             .build());
 
@@ -49,12 +52,13 @@ public class PortfolioProjector {
       case "BUY" -> {
         BigDecimal newQty = qty.add(qtyEvt);
         BigDecimal base = (avg == null ? BigDecimal.ZERO : qty.multiply(avg));
-        BigDecimal newAvg = newQty.signum() == 0 ? null : base.add(qtyEvt.multiply(price)).divide(newQty, 8, BigDecimal.ROUND_HALF_UP);
+        BigDecimal newAvg = newQty.signum() == 0 ? null : base.add(qtyEvt.multiply(price)).divide(newQty, 8, java.math.RoundingMode.HALF_UP);
         existing.setQuantity(newQty);
         existing.setAvgCost(newAvg);
       }
       case "SELL" -> {
-        BigDecimal sellQty = qtyEvt.min(qty.max(BigDecimal.ZERO)); // clamp to current long qty
+        if (qtyEvt.compareTo(qty) > 0) throw new IllegalStateException("Insufficient position");
+        BigDecimal sellQty = qtyEvt;
         if (sellQty.signum() > 0 && avg != null) {
           rPnl = rPnl.add(price.subtract(avg).multiply(sellQty));
         }

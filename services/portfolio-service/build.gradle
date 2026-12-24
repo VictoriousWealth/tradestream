@@ -24,6 +24,7 @@ repositories {
 }
 
 dependencies {
+    testRuntimeOnly 'com.h2database:h2'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-cache'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -44,3 +45,7 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+sourceSets.main.java.srcDir '../shared/http'
+sourceSets.main.java.srcDir '../shared/kafka'
+sourceSets.test.resources.srcDir '../shared/test'

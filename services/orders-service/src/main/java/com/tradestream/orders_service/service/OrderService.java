@@ -3,8 +3,6 @@ package com.tradestream.orders_service.service;
 import java.time.Instant;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,7 +11,6 @@ import com.tradestream.orders_service.domain.OrderStatus;
 import com.tradestream.orders_service.domain.OrderType;
 import com.tradestream.orders_service.dto.OrderResponse;
 import com.tradestream.orders_service.dto.PlaceOrderRequest;
-import com.tradestream.orders_service.events.OrderCancelledEvent;
 import com.tradestream.orders_service.events.OrderPlaced;
 import com.tradestream.orders_service.kafka.OrderProducer;
 import com.tradestream.orders_service.repo.OrderRepository;
@@ -27,14 +24,28 @@ public class OrderService {
 
     private final OrderRepository repo;
     private final OrderProducer producer;
-    private final KafkaTemplate<String, Object> kafkaTemplate;
-    
-    @Value("${tradestream.topics.orderCancelled:order.cancelled.v1}")
-    private String orderCancelledTopic;
+    private final Wallet wallet;
 
     @Transactional
     public OrderResponse place(PlaceOrderRequest r) {
-        // business validation
+        return place(r, null);
+    }
+
+    @Transactional
+    public OrderResponse place(PlaceOrderRequest r, String key) {
+        if (!com.tradestream.shared.Instruments.SYMBOLS.contains(r.ticker()))
+            throw new ValidationException("Unknown ticker");
+        if (key != null) {
+            UUID id = wallet.previous(r.userId(), key);
+            if (id != null) {
+                var old = get(id);
+                if (!old.ticker().equals(r.ticker()) || old.side() != r.side() || old.type() != r.type()
+                        || old.timeInForce() != r.timeInForce() || old.quantity().compareTo(r.quantity()) != 0
+                        || java.util.Comparator.nullsFirst(java.math.BigDecimal::compareTo).compare(old.price(), r.price()) != 0)
+                    throw new IllegalStateException("Idempotency-Key already used for another order");
+                return old;
+            }
+        }
         if (r.type() == OrderType.LIMIT && r.price() == null) {
             throw new ValidationException("price is required for LIMIT orders");
         }
@@ -53,28 +64,32 @@ public class OrderService {
                 .status(OrderStatus.NEW)
                 .build();
 
+        wallet.reserve(order);
         order = repo.save(order);
+        if (key != null) wallet.remember(order, key);
 
-        // publish event for matching-engine
+        publish(order, "PLACE");
+        return toResponse(order);
+    }
+
+    private void publish(Order order, String command) {
         var evt = new OrderPlaced(
-                order.getId(),
+                command, order.getId(),
                 order.getUserId(),
                 order.getTicker(),
                 order.getSide(),
                 order.getType(),
                 order.getTimeInForce(),
                 order.getQuantity(),
-                order.getPrice(),
+                Wallet.cap(order),
                 order.getCreatedAt()
         );
         producer.publish(evt);
-
-        return toResponse(order);
     }
 
     @Transactional(readOnly = true)
     public OrderResponse get(java.util.UUID id) {
-        var o = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("order not found"));
+        var o = repo.findById(id).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
         return toResponse(o);
     }
 
@@ -97,38 +112,38 @@ public class OrderService {
         );
     }
 
-    @Transactional
-    public Order cancelOrder(UUID orderId) {
-        Order order = repo.findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException("Order not found"));
-
-        if (order.getStatus() == OrderStatus.CANCELED) {
-            // Already cancelled → no Kafka event, just return
-            return order;
-        }
-
-        if (order.getStatus() != OrderStatus.NEW) {
-            throw new IllegalStateException("Only NEW orders can be cancelled");
-        }
-
-        order.setStatus(OrderStatus.CANCELED);
-        order.setUpdatedAt(Instant.now());
-        Order saved = repo.save(order);
-
-        // Emit Kafka event once
-        OrderCancelledEvent event = OrderCancelledEvent.builder()
-                .orderId(saved.getId())
-                .userId(saved.getUserId())
-                .ticker(saved.getTicker())
-                .quantity(saved.getQuantity())
-                .price(saved.getPrice())
-                .timestamp(saved.getUpdatedAt())
-                .build();
-
-        kafkaTemplate.send(orderCancelledTopic, saved.getTicker(), event);
-
-
-        return saved;
+    public java.util.List<OrderResponse> history(UUID user) {
+        return repo.findTop100ByUserIdOrderByCreatedAtDesc(user).stream().map(OrderService::toResponse).toList();
     }
 
+    public Object balances(UUID user) {
+        return wallet.balances(user);
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 15000, initialDelayString = "${outbox.start:1000}")
+    @Transactional
+    public void expireDayOrders() {
+        var midnight = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.DAYS);
+        for (var order : repo.expired(midnight)) {
+            order.setStatus(OrderStatus.CANCEL_PENDING);
+            publish(order, "EXPIRE");
+        }
+    }
+
+    @Transactional
+    public Order cancelOrder(UUID orderId, UUID actor) {
+        Order order = repo.findByIdForUpdate(orderId).filter(o -> actor.equals(o.getUserId()))
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND));
+
+        switch (order.getStatus()) {
+            case CANCELED, CANCEL_PENDING -> { return order; }
+            case NEW, PARTIALLY_FILLED -> order.setStatus(OrderStatus.CANCEL_PENDING);
+            default -> throw new IllegalStateException("Order is already final");
+        }
+        order.setUpdatedAt(Instant.now());
+        Order saved = repo.save(order);
+        publish(saved, "CANCEL");
+        return saved;
+    }
 }

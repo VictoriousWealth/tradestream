@@ -13,7 +13,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -24,17 +24,19 @@ import com.tradestream.orders_service.domain.TimeInForce;
 import com.tradestream.orders_service.dto.OrderResponse;
 import com.tradestream.orders_service.service.OrderService;
 
-@WebMvcTest(controllers = OrdersController.class)
+@WebMvcTest(controllers = OrdersController.class, properties = "INTERNAL_TOKEN=test")
+@org.springframework.test.context.ContextConfiguration(classes = {OrdersController.class, RestExceptionHandler.class})
 class OrdersControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private OrderService orderService;
 
     @Test
     void placeReturnsBadRequestForInvalidPayload() throws Exception {
+        UUID userId = UUID.randomUUID();
         String body = """
                 {
                   "userId": "%s",
@@ -47,7 +49,7 @@ class OrdersControllerTest {
                 }
                 """.formatted(UUID.randomUUID());
 
-        mockMvc.perform(post("/orders")
+        mockMvc.perform(post("/orders").header("X-User-Id", userId).header("X-Internal-Token","test")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isBadRequest())
@@ -59,7 +61,7 @@ class OrdersControllerTest {
     void placeReturnsAcceptedForValidRequest() throws Exception {
         UUID orderId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        when(orderService.place(any())).thenReturn(new OrderResponse(
+        when(orderService.place(any(), any())).thenReturn(new OrderResponse(
                 orderId,
                 userId,
                 "AAPL",
@@ -88,7 +90,7 @@ class OrdersControllerTest {
                 }
                 """.formatted(userId);
 
-        mockMvc.perform(post("/orders")
+        mockMvc.perform(post("/orders").header("X-User-Id", userId).header("X-Internal-Token","test")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isAccepted())
@@ -99,9 +101,10 @@ class OrdersControllerTest {
     @Test
     void cancelReturnsConflictForInvalidStateTransition() throws Exception {
         UUID orderId = UUID.randomUUID();
-        when(orderService.cancelOrder(orderId)).thenThrow(new IllegalStateException("Only NEW orders can be cancelled"));
+        UUID userId = UUID.randomUUID();
+        when(orderService.cancelOrder(orderId, userId)).thenThrow(new IllegalStateException("Only NEW orders can be cancelled"));
 
-        mockMvc.perform(post("/orders/{id}/cancel", orderId))
+        mockMvc.perform(post("/orders/{id}/cancel", orderId).header("X-User-Id", userId).header("X-Internal-Token","test"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CONFLICT"))
                 .andExpect(jsonPath("$.message").value("Only NEW orders can be cancelled"));

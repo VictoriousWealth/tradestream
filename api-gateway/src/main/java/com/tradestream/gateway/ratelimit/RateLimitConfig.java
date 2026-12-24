@@ -9,9 +9,7 @@ import reactor.core.publisher.Mono;
 public class RateLimitConfig {
   @Bean
   public KeyResolver ipKeyResolver() {
-    return exchange -> Mono.justOrEmpty(
-      exchange.getRequest().getHeaders().getFirst("X-Forwarded-For")
-    ).switchIfEmpty(Mono.just(exchange.getRequest().getRemoteAddress().getAddress().getHostAddress()));
+    return exchange -> Mono.justOrEmpty(exchange.getRequest().getRemoteAddress())
+        .map(address -> address.getAddress().getHostAddress());
   }
 }
-

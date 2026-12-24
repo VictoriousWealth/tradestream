@@ -25,49 +25,51 @@ public class TradeExecutedConsumer {
   private final IngestedFillRepository ingestedRepo;
   private final OrderRepository orderRepo;
 
-  @KafkaListener(
-      topics = "${tradestream.topics.tradeExecuted:trade.executed.v1}",
-      groupId = "${KAFKA_CONSUMER_GROUP:orders-exec-consumer}"
-  )
+  private final com.tradestream.orders_service.service.Wallet wallet;
+  private final com.tradestream.shared.Outbox outbox;
+
+  @org.springframework.beans.factory.annotation.Value("${tradestream.topics.tradeExecuted:trade.settled.v2}")
+  private String settledTopic;
+
+  @KafkaListener(topics = "${EXECUTION_TOPIC:execution.result.v2}")
   @Transactional
   public void onExecuted(TradeExecuted t) {
-    boolean touched = false;
+    if (t.status() != null) {
+      var order = orderRepo.findByIdForUpdate(t.orderId()).orElseThrow();
+      var status = OrderStatus.valueOf(t.status());
+      if (status != OrderStatus.CANCELED && status != OrderStatus.REJECTED && status != OrderStatus.EXPIRED)
+        throw new IllegalArgumentException("Invalid terminal status");
+      if (order.getStatus() == status || order.getStatus() == OrderStatus.FILLED) return;
+      if (!order.getTicker().equals(t.ticker())) throw new IllegalArgumentException("Ticker mismatch");
+      wallet.release(order);
+      order.setStatus(status);
+      return;
+    }
 
-    if (t.buyOrderId() != null) {
-      touched |= applyOnce(t.tradeId(), t.buyOrderId(), t.ticker(), t.timestamp(), t.quantity(), t.price());
-    }
-    if (t.sellOrderId() != null) {
-      touched |= applyOnce(t.tradeId(), t.sellOrderId(), t.ticker(), t.timestamp(), t.quantity(), t.price());
-    }
-
-    if (!touched) {
-      log.debug("Trade {} already applied for both legs; ignoring", t.tradeId());
-    }
+    if (ingestedRepo.tryInsert(t.buyOrderId(), t.tradeId(), t.ticker(), t.timestamp()) == 0) return;
+    if (ingestedRepo.tryInsert(t.sellOrderId(), t.tradeId(), t.ticker(), t.timestamp()) != 1)
+      throw new IllegalStateException("Inconsistent fill");
+    var buyer = apply(t, t.buyOrderId(), true);
+    var seller = apply(t, t.sellOrderId(), false);
+    if (buyer.equals(seller)) throw new IllegalStateException("Self trade");
+    outbox.send(settledTopic, t.ticker(), java.util.Map.of(
+        "tradeId", t.tradeId(), "buyOrderId", t.buyOrderId(), "sellOrderId", t.sellOrderId(),
+        "buyerUserId", buyer, "sellerUserId", seller, "ticker", t.ticker(),
+        "price", t.price(), "quantity", t.quantity(), "timestamp", t.timestamp()));
   }
 
-  private boolean applyOnce(UUID tradeId, UUID orderId, String ticker,
-                            java.time.Instant ts, BigDecimal qty, BigDecimal price) {
-    int inserted = ingestedRepo.tryInsert(orderId, tradeId, ticker, ts);
-    if (inserted == 0) return false; // already processed this (order,trade)
-
-    return orderRepo.findByIdForUpdate(orderId).map(order -> {
-      if (order.getStatus() == OrderStatus.CANCELED || order.getStatus() == OrderStatus.FILLED) return true;
-
-      BigDecimal remaining = order.remainingQuantity();
-      if (remaining.signum() <= 0) return true;
-
-      BigDecimal exec = qty.compareTo(remaining) > 0 ? remaining : qty;
-      order.applyFill(exec);
-      order.setLastFillPrice(price);
-      order.setUpdatedAt(java.time.Instant.now());
-      orderRepo.save(order);
-
-      log.info("Applied fill {} to order {} → status={}, filled={}, remaining={}",
-          exec, order.getId(), order.getStatus(), order.getFilledQuantity(), order.remainingQuantity());
-      return true;
-    }).orElseGet(() -> {
-      log.warn("Trade {} references unknown order {}", tradeId, orderId);
-      return true; // we inserted the idempotency row; treat as handled
-    });
+  private UUID apply(TradeExecuted t, UUID id, boolean buy) {
+    var o = orderRepo.findByIdForUpdate(id).orElseThrow();
+    switch (o.getStatus()) {
+      case NEW, PARTIALLY_FILLED, CANCEL_PENDING -> { }
+      default -> throw new IllegalStateException("Fill after final state");
+    }
+    if (!o.getTicker().equals(t.ticker()) || buy != (o.getSide() == com.tradestream.orders_service.domain.Side.BUY)
+        || t.price().signum() <= 0 || (!buy && o.getPrice() != null && o.getPrice().compareTo(t.price()) > 0))
+      throw new IllegalArgumentException("Invalid execution");
+    o.applyFill(t.quantity());
+    o.setLastFillPrice(t.price());
+    wallet.settle(o, t.quantity(), t.price());
+    return o.getUserId();
   }
 }

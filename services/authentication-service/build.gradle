@@ -24,6 +24,7 @@ repositories {
 }
 
 dependencies {
+    testRuntimeOnly 'com.h2database:h2'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
@@ -42,3 +43,6 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+sourceSets.main.java.srcDir '../shared/http'
+sourceSets.test.resources.srcDir '../shared/test'

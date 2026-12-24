@@ -29,15 +29,22 @@ public class UserController {
 
     @PostMapping("/register")
     public ResponseEntity<String> register(@Valid @RequestBody UserDTO userDTO) {
-        if (userRepository.findByUsername(userDTO.getUsername()).isPresent()) {
+        String username = userDTO.getUsername().strip();
+        if (username.length() < 3 || userDTO.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
+            return ResponseEntity.badRequest().body("Invalid username or password length");
+        if (userRepository.findByUsername(username).isPresent()) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                                 .body("Username already exists.");
         }
         String encodedPassword = passwordEncoder.encode(userDTO.getPassword());
         User user = new User();
-        user.setUsername(userDTO.getUsername());
+        user.setUsername(username);
         user.setPassword(encodedPassword);
-        userRepository.save(user);
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Username already exists.");
+        }
         return ResponseEntity.ok("All good.");
     }
 }

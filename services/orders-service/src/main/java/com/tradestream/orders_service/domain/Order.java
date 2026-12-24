@@ -102,11 +102,15 @@ public class Order {
     }
 
     public void applyFill(BigDecimal execQty) {
+        if (execQty == null || execQty.signum() <= 0 || execQty.compareTo(remainingQuantity()) > 0) {
+            throw new IllegalArgumentException("invalid fill quantity");
+        }
         if (filledQuantity == null) filledQuantity = BigDecimal.ZERO;
         this.filledQuantity = this.filledQuantity.add(execQty);
 
         BigDecimal rem = remainingQuantity();
-        this.status = rem.signum() <= 0 ? OrderStatus.FILLED : OrderStatus.PARTIALLY_FILLED;
+        this.status = rem.signum() <= 0 ? OrderStatus.FILLED
+                : status == OrderStatus.CANCEL_PENDING ? status : OrderStatus.PARTIALLY_FILLED;
     }
 
 }

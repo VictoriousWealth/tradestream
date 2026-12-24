@@ -21,15 +21,6 @@ public class TransactionRecordedEvent {
   private String ticker;
   private BigDecimal quantity;
   private BigDecimal price;
-  /** Broker publishes seconds-with-nanos (e.g., 1755513800.000000000) */
-  private BigDecimal executedAt;
+  private Instant executedAt;
   private Integer version;
-
-  public Instant executedAtInstant() {
-    if (executedAt == null) return null;
-    long seconds = executedAt.longValue();
-    BigDecimal frac = executedAt.remainder(BigDecimal.ONE);
-    int nanos = frac.movePointRight(9).abs().intValue();
-    return Instant.ofEpochSecond(seconds, nanos);
-  }
 }

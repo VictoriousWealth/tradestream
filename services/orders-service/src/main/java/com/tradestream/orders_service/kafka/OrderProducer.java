@@ -1,7 +1,7 @@
 package com.tradestream.orders_service.kafka;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.core.KafkaTemplate;
+import com.tradestream.shared.Outbox;
 import org.springframework.stereotype.Component;
 
 import com.tradestream.orders_service.events.OrderPlaced;
@@ -12,9 +12,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OrderProducer {
 
-    private final KafkaTemplate<String, Object> kafka;
+    private final Outbox kafka;
 
-    @Value("${KAFKA_TOPIC_ORDER_PLACED:order.placed.v1}")
+    @Value("${KAFKA_TOPIC_ORDER_PLACED:order.commands.v2}")
     private String topic;
 
     public void publish(OrderPlaced evt) {

@@ -24,6 +24,11 @@ public class CandleController {
     private final AggregationService agg;
     private final CandleQueryService query;
     
+    @org.springframework.web.bind.annotation.ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<String> invalid(IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(e.getMessage());
+    }
+
     @GetMapping("/{ticker}")
     public ResponseEntity<List<Candle>> recent(
             @PathVariable String ticker,
@@ -32,7 +37,8 @@ public class CandleController {
     ) {
         // Validate interval
         Interval.fromCode(interval);
-        var list = (List<Candle>) (List<?>) agg.recentCandles(ticker, interval, Math.min(limit, 1000));
+        if (limit < 1 || limit > 1000) throw new IllegalArgumentException("limit must be 1..1000");
+        var list = agg.recentCandles(ticker, interval, limit);
         return ResponseEntity.ok(list);
     }
 
@@ -41,6 +47,7 @@ public class CandleController {
             @PathVariable String ticker,
             @RequestParam(defaultValue = "1m") String interval
     ) {
+        Interval.fromCode(interval);
         var c = query.latest(ticker, interval);
         return (c == null) ? ResponseEntity.notFound().build() : ResponseEntity.ok(c);
     }

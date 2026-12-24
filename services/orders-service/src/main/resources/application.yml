@@ -26,8 +26,10 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       properties:
-        spring.json.add.type.headers: false   # 👈 move here (applies to JsonSerializer)
+        spring.json.add.type.headers: false
 
+    listener:
+      ack-mode: RECORD
     consumer:
       group-id: ${KAFKA_CONSUMER_GROUP:orders-exec-consumer}
       auto-offset-reset: earliest
@@ -63,10 +65,9 @@ logging:
   level:
     root: INFO
     org.flywaydb: DEBUG
-    org.springframework.web: DEBUG
+    org.springframework.web: INFO
 
 tradestream:
   topics:
-    orderPlaced: ${KAFKA_TOPIC_ORDER_PLACED:order.placed.v1}
-    orderCancelled: ${KAFKA_TOPIC_ORDER_CANCELLED:order.cancelled.v1}
-    tradeExecuted: ${KAFKA_TOPIC_TRADE_EXECUTED:trade.executed.v1}
+    orderPlaced: ${KAFKA_TOPIC_ORDER_PLACED:order.commands.v2}
+    tradeExecuted: ${KAFKA_TOPIC_TRADE_EXECUTED:trade.settled.v2}

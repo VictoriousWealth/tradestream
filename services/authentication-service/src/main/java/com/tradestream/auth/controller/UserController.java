@@ -26,55 +26,67 @@ public class UserController {
     private final UserRepository userRepository;
     private final TokenService tokenService;
 
-    public UserController(UserRepository userRepository, TokenService tokenService) {
-        this.userRepository = userRepository;
-        this.tokenService = tokenService;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    public UserController(UserRepository users, TokenService tokens, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        this.userRepository = users;
+        this.tokenService = tokens;
+        this.jdbc = jdbc;
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Map<String, String>> login(@RequestBody UserDTO userDTO) {
-        // we have the credentials, now we need to treat them to have no spaces
-        String username = userDTO.getUsername().trim();
-        String password = userDTO.getPassword().trim();
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseEntity<Map<String, String>> login(@RequestBody UserDTO dto) {
+        String password = dto.getPassword();
+        if (dto.getUsername() == null || password == null || password.isBlank()
+                || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
+            throw new InvalidCredentialsException("Invalid credentials");
+        User user = userRepository.findByUsername(dto.getUsername().strip())
+                .orElseThrow(() -> new InvalidCredentialsException("Invalid credentials"));
+        if (!new BCryptPasswordEncoder().matches(password, user.getPassword()))
+            throw new InvalidCredentialsException("Invalid credentials");
+        lockAccount(user.getId());
+        return issue(user.getUsername(), user.getId());
+    }
 
-        // validate the credentials
-        User user = userRepository.findByUsername(username)
-            .orElseThrow(() -> new UserNotFoundException("User not found with username: " + username));
-        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-        
-        if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new InvalidCredentialsException("Invalid credentials provided for user: " + username);
-        }
-
-        // if credentials are valid then we start making a jws tokens as said by the system diagram
-        String accessToken = tokenService.generateAccessToken(username, user.getId(), "read:*", "write:transaction");
-        String refreshToken = tokenService.generateRefreshToken(username, user.getId(), "read:*", "write:transaction");
-
-        return ResponseEntity.ok(Map.of(
-            "access_token", accessToken,
-            "refresh_token", refreshToken,
-            "token_type", "Bearer",
-            "user_id", user.getId().toString()
-        ));
-
+    private ResponseEntity<Map<String,String>> issue(String username, UUID user) {
+        UUID accessId = UUID.randomUUID();
+        UUID refreshId = UUID.randomUUID();
+        jdbc.update("delete from sessions where expires_at <= now()");
+        jdbc.update("insert into sessions values (?,?,?,now()+interval '30 days')", refreshId, accessId, user);
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(Map.of(
+            "access_token", tokenService.generateAccessToken(accessId, username, user, "read:*", "write:transaction"),
+            "refresh_token", tokenService.generateRefreshToken(refreshId, username, user),
+            "token_type", "Bearer", "user_id", user.toString()));
     }
 
     @PostMapping("/refresh")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<Map<String, String>> refresh(@RequestBody RefreshRequest req) {
-        String refreshToken = req.getRefreshToken();
-
-        String username = tokenService.extractUsernameFromRefreshToken(refreshToken);
-        UUID userId = tokenService.extractUserIdFromRefreshToken(refreshToken);
-        String[] scopes = tokenService.extractScopesFromRefreshToken(refreshToken);
-
-        String accessToken = tokenService.generateAccessToken(username, userId, scopes);
-
-        return ResponseEntity.ok(Map.of(
-            "access_token", accessToken,
-            "refresh_token", refreshToken,
-            "token_type", "Bearer",
-            "user_id", userId.toString()
-        ));
+        var claims = tokenService.verifyRefresh(req.getRefreshToken());
+        var user = UUID.fromString(claims.getSubject());
+        lockAccount(user);
+        if (jdbc.update("delete from sessions where refresh_id=? and user_id=? and expires_at>now()",
+                UUID.fromString(claims.getId()), user) != 1)
+            throw new com.tradestream.auth.exceptions.InvalidRefreshTokenException("Inactive session");
+        return issue(claims.get("username", String.class), user);
     }
-    
+
+    @org.springframework.web.bind.annotation.GetMapping("/sessions/{id}")
+    public boolean active(@org.springframework.web.bind.annotation.PathVariable UUID id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists(select 1 from sessions where access_id=? and expires_at>now())", Boolean.class, id));
+    }
+
+    private void lockAccount(UUID user) {
+        jdbc.queryForObject("select id from users where id=? for update", UUID.class, user);
+    }
+
+    @PostMapping("/logout")
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseEntity<Void> logout(@org.springframework.web.bind.annotation.RequestHeader("X-User-Id") UUID user) {
+        lockAccount(user);
+        jdbc.update("delete from sessions where user_id=?", user);
+        return ResponseEntity.noContent().build();
+    }
 }

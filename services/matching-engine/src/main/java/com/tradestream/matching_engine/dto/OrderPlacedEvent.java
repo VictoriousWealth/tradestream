@@ -19,6 +19,7 @@ import lombok.Setter;
 
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class OrderPlacedEvent {
+    private String command;
     private UUID orderId;
     private UUID userId;
     private String ticker;

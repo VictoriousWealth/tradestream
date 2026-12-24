@@ -13,6 +13,8 @@ import lombok.Setter;
 
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class TradeExecutedEvent {
+    private String status;
+    private UUID orderId;
     private UUID tradeId;
     private UUID buyOrderId;
     private UUID sellOrderId;

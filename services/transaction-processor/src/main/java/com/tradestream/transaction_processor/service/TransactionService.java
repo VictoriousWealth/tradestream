@@ -5,7 +5,6 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
-import com.tradestream.transaction_processor.client.OrdersServiceClient;
 import com.tradestream.transaction_processor.consumer.TradeExecutedEvent;
 import com.tradestream.transaction_processor.domain.ProcessedMessage;
 import com.tradestream.transaction_processor.domain.Transaction;
@@ -23,7 +22,6 @@ public class TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final ProcessedMessageRepository processedMessageRepository;
-    private final OrdersServiceClient ordersServiceClient;
     private final TransactionRecordedProducer recordedProducer;
 
     @Transactional
@@ -33,8 +31,8 @@ public class TransactionService {
             return;
         }
 
-        var buyerUserId  = ordersServiceClient.getUserIdForOrder(event.getBuyOrderId());
-        var sellerUserId = ordersServiceClient.getUserIdForOrder(event.getSellOrderId());
+        var buyerUserId  = event.getBuyerUserId();
+        var sellerUserId = event.getSellerUserId();
 
         var buyerTx = transactionRepository.save(Transaction.builder()
                 .tradeId(event.getTradeId())
@@ -66,7 +64,7 @@ public class TransactionService {
 
     private TransactionRecordedEvent toEvent(Transaction tx) {
         return TransactionRecordedEvent.builder()
-                .eventId(UUID.randomUUID())
+                .eventId(tx.getId())
                 .tradeId(tx.getTradeId())
                 .orderId(tx.getOrderId())
                 .userId(tx.getUserId())

@@ -1,27 +1,13 @@
-# 1. Base image with Java
-FROM eclipse-temurin:17-jdk
+FROM eclipse-temurin:17-jdk AS build
+WORKDIR /app/user-registration-service
+COPY user-registration-service/gradlew user-registration-service/build.gradle user-registration-service/settings.gradle ./
+COPY user-registration-service/gradle gradle
+RUN chmod +x gradlew
+COPY shared /app/shared
+COPY user-registration-service/src src
+RUN --mount=type=cache,id=tradestream-gradle,target=/root/.gradle,sharing=locked ./gradlew --no-daemon --max-workers=2 bootJar testClasses
 
-# 2. Install curl + unzip, set workdir, copy Gradle wrapper, clear caches, and set permissions
+FROM eclipse-temurin:17-jre
 WORKDIR /app
-COPY gradlew .
-COPY gradle gradle
-RUN apt-get update && apt-get install -y curl unzip \
-    && rm -rf /var/lib/apt/lists/* \
-    && chmod +x gradlew \
-    && rm -rf /root/.gradle/wrapper/dists
-
-# 3. Copy the rest of the project
-COPY . .
-
-# 4. Pre-download dependencies (cached if only code changes)
-RUN ./gradlew dependencies --no-daemon || true
-
-# 5. Build app (skip tests for speed)
-RUN ./gradlew clean build -x test --no-daemon
-
-# 6. Expose port used by Spring Boot
-EXPOSE 8081
-
-# 7. Run the application using the compiled JAR
-CMD ["java", "-jar", "build/libs/user-registration-service-0.0.1-SNAPSHOT.jar"]
-
+COPY --from=build /app/user-registration-service/build/libs/*.jar app.jar
+ENTRYPOINT ["java","-jar","app.jar"]

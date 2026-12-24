@@ -15,6 +15,9 @@ spring:
 
   cloud:
     gateway:
+      httpclient:
+        connect-timeout: 3000
+        response-timeout: 10s
       default-filters:
         - RemoveRequestHeader=Cookie
         - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin RETAIN_UNIQUE
@@ -40,7 +43,18 @@ spring:
             - Path=/api/auth/refresh
           filters:
             - RewritePath=/api/auth/refresh,/refresh
-            - AddRequestHeader=X-Internal-Caller,api-gateway
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                redis-rate-limiter.replenishRate: 5
+                redis-rate-limiter.burstCapacity: 15
+
+        - id: logout
+          uri: ${AUTH_BASE_URL:http://auth-service:8082}
+          predicates:
+            - Path=/api/auth/logout
+          filters:
+            - StripPrefix=2
 
         # ---------- USER REGISTRATION (internal-only via header) ----------
         - id: user-registration
@@ -49,7 +63,11 @@ spring:
             - Path=/api/users/register
           filters:
             - RewritePath=/api/users/register,/register
-            - AddRequestHeader=X-Internal-Caller,api-gateway
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                redis-rate-limiter.replenishRate: 5
+                redis-rate-limiter.burstCapacity: 15
 
         # ---------- ORDERS ----------
         - id: orders
@@ -58,8 +76,10 @@ spring:
             - Path=/api/orders/**
           filters:
             - StripPrefix=1
-            - RewritePath=/api/orders/(?<p>.*),/orders/${p}
-            - CircuitBreaker=name=ordersCB,fallbackUri=forward:/fallback
+            - name: CircuitBreaker
+              args:
+                name: ordersCB
+                fallbackUri: forward:/fallback
 
         # ---------- TRANSACTIONS (already /api/transactions/**) ----------
         - id: transactions
@@ -67,7 +87,10 @@ spring:
           predicates:
             - Path=/api/transactions/**
           filters:
-            - CircuitBreaker=name=txCB,fallbackUri=forward:/fallback
+            - name: CircuitBreaker
+              args:
+                name: txCB
+                fallbackUri: forward:/fallback
 
         # ---------- PORTFOLIO (/portfolio/**) ----------
         - id: portfolio
@@ -75,8 +98,18 @@ spring:
           predicates:
             - Path=/api/portfolio/**
           filters:
-            - RewritePath=/api/portfolio/(?<p>.*),/portfolio/${p}
-            - CircuitBreaker=name=portfolioCB,fallbackUri=forward:/fallback
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: portfolioCB
+                fallbackUri: forward:/fallback
+
+        - id: quotes
+          uri: http://matching-engine:8086
+          predicates:
+            - Path=/api/quotes/**
+          filters:
+            - StripPrefix=1
 
         # ---------- MARKET DATA: normalize to /api/market-data/** ----------
         - id: market-data
@@ -86,17 +119,11 @@ spring:
           filters:
             # Rewrite to /candles/**
             # - StripPrefix=2
-            - RewritePath=/api/market-data/(?<p>.*),/${p}
-            - CircuitBreaker=name=mdCB,fallbackUri=forward:/fallback
-
-      globalcors:
-        corsConfigurations:
-          "[/**]":
-            allowedOrigins: "*"
-            allowedMethods: "*"
-            allowedHeaders: "*"
-            allowCredentials: false
-            exposedHeaders: "X-Request-Id"
+            - StripPrefix=2
+            - name: CircuitBreaker
+              args:
+                name: mdCB
+                fallbackUri: forward:/fallback
 
 management:
   endpoints:
@@ -105,16 +132,14 @@ management:
         include: "health,info,gateway,metrics"
 
 resilience4j:
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 12s
   circuitbreaker:
     instances:
       ordersCB: { slidingWindowType: COUNT_BASED, slidingWindowSize: 20, failureRateThreshold: 50 }
       txCB: { slidingWindowType: COUNT_BASED, slidingWindowSize: 20, failureRateThreshold: 50 }
       portfolioCB: { slidingWindowType: COUNT_BASED, slidingWindowSize: 20, failureRateThreshold: 50 }
       mdCB: { slidingWindowType: COUNT_BASED, slidingWindowSize: 20, failureRateThreshold: 50 }
-
-logging:
-  level:
-    org.springframework:security: DEBUG
-    org.springframework.security.oauth2: DEBUG
-    org.springframework.security.oauth2.server.resource: DEBUG
 

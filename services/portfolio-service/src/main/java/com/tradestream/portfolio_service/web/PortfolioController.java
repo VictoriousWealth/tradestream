@@ -17,44 +17,45 @@ public class PortfolioController {
 
   private final PositionRepository repo;
 
+  private final com.tradestream.portfolio_service.consumer.Marks marks;
+
   @GetMapping("/{userId}/positions")
-  public List<Map<String, Object>> positions(@PathVariable UUID userId) {
-    return repo.findByUserId(userId).stream().map(this::toView).collect(Collectors.toList());
+  public List<View> positions(@RequestHeader("X-User-Id") UUID actor, @PathVariable UUID userId) {
+    if (!actor.equals(userId)) throw new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.FORBIDDEN);
+    var prices = marks.latest();
+    var rows = new TreeMap<String,Position>();
+    for (var ticker : com.tradestream.shared.Instruments.SYMBOLS)
+        rows.put(ticker, Position.builder().ticker(ticker).userId(userId)
+            .quantity(com.tradestream.shared.Instruments.STARTING_QUANTITY)
+            .avgCost(com.tradestream.shared.Instruments.STARTING_PRICE).realizedPnl(BigDecimal.ZERO).build());
+    repo.findByUserId(userId).forEach(p -> rows.put(p.getTicker(), p));
+    return rows.values().stream().map(p -> {
+        var mark = prices.getOrDefault(p.getTicker(), com.tradestream.shared.Instruments.STARTING_PRICE);
+        var value = mark.multiply(p.getQuantity());
+        var cost = p.getQuantity().multiply(p.getAvgCost() == null ? BigDecimal.ZERO : p.getAvgCost());
+        return new View(p.getTicker(), p.getQuantity(), p.getAvgCost(), p.getRealizedPnl(),
+                mark, value, value.subtract(cost), p.getUpdatedAt());
+    }).toList();
   }
 
   @GetMapping("/{userId}/positions/{ticker}")
-  public ResponseEntity<Map<String, Object>> position(@PathVariable UUID userId,
-                                                      @PathVariable String ticker) {
-    return repo.findById(new com.tradestream.portfolio_service.domain.PositionId(userId, ticker))
-               .map(this::toView)
-               .map(ResponseEntity::ok)
-               .orElse(ResponseEntity.notFound().build());
+  public ResponseEntity<View> position(@RequestHeader("X-User-Id") UUID actor,
+                                       @PathVariable UUID userId, @PathVariable String ticker) {
+    return ResponseEntity.of(positions(actor, userId).stream().filter(p -> p.ticker().equalsIgnoreCase(ticker)).findFirst());
   }
 
   @GetMapping("/{userId}/summary")
-  public Map<String, Object> summary(@PathVariable UUID userId) {
-    var list = repo.findByUserId(userId);
-    BigDecimal realized = list.stream().map(p -> nz(p.getRealizedPnl())).reduce(BigDecimal.ZERO, BigDecimal::add);
-    // Unrealized requires a price feed; skip for MVP or keep null.
-    Map<String,Object> out = new LinkedHashMap<>();
-    out.put("realizedPnl", realized);
-    out.put("unrealizedPnl", null);
-    out.put("marketValue", null);
-    out.put("totalPnl", realized);
-    return out;
+  public Map<String, BigDecimal> summary(@RequestHeader("X-User-Id") UUID actor, @PathVariable UUID userId) {
+    var list = positions(actor, userId);
+    var realized = list.stream().map(View::realizedPnl).reduce(BigDecimal.ZERO, BigDecimal::add);
+    var unrealized = list.stream().map(View::unrealizedPnl).reduce(BigDecimal.ZERO, BigDecimal::add);
+    var value = list.stream().map(View::marketValue).reduce(BigDecimal.ZERO, BigDecimal::add);
+    return Map.of("realizedPnl", realized, "unrealizedPnl", unrealized, "marketValue", value,
+            "totalPnl", realized.add(unrealized));
   }
 
-  private Map<String,Object> toView(Position p) {
-    Map<String,Object> m = new LinkedHashMap<>();
-    m.put("ticker", p.getTicker());
-    m.put("quantity", p.getQuantity());
-    m.put("avgCost", p.getAvgCost());
-    m.put("realizedPnl", p.getRealizedPnl());
-    m.put("lastPrice", null);
-    m.put("unrealizedPnl", null);
-    m.put("updatedAt", p.getUpdatedAt());
-    return m;
-  }
-
-  private static BigDecimal nz(BigDecimal v) { return v == null ? BigDecimal.ZERO : v; }
+  public record View(String ticker, BigDecimal quantity, BigDecimal avgCost, BigDecimal realizedPnl,
+                     BigDecimal lastPrice, BigDecimal marketValue, BigDecimal unrealizedPnl,
+                     java.time.OffsetDateTime updatedAt) {}
 }

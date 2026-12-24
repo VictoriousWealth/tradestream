@@ -12,10 +12,7 @@ import org.springframework.data.repository.query.Param;
 import com.tradestream.matching_engine.domain.RestingOrder;
 
 public interface RestingOrderRepository extends JpaRepository<RestingOrder, UUID> {
-    @Query("select r from RestingOrder r where r.status in ('ACTIVE','PARTIALLY_FILLED')")
-    List<RestingOrder> findAllActive();
-
-    @Modifying
-    @Query("update RestingOrder r set r.status=:status where r.id=:id")
-    int updateStatus(@Param("id") UUID id, @Param("status") String status);
+    @Query("select r from RestingOrder r where r.ticker=:ticker and r.userId<>:user " +
+           "and r.status in ('ACTIVE','PARTIALLY_FILLED')")
+    List<RestingOrder> activeOpponents(@Param("ticker") String ticker, @Param("user") UUID user);
 }

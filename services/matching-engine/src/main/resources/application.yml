@@ -15,7 +15,7 @@ spring:
         spring.json.trusted.packages: com.tradestream.*
         spring.json.use.type.headers: false
     listener:
-      ack-mode: MANUAL
+      ack-mode: RECORD
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -47,9 +47,8 @@ management:
 
 tradestream:
   topics:
-    orderPlaced: ${KAFKA_TOPIC_ORDER_PLACED:order.placed.v1}
-    orderCancelled: ${KAFKA_TOPIC_ORDER_CANCELLED:order.cancelled.v1}
-    tradeExecuted: ${KAFKA_TOPIC_TRADE_EXECUTED:trade.executed.v1}
+    orderPlaced: ${KAFKA_TOPIC_ORDER_PLACED:order.commands.v2}
+    tradeExecuted: ${EXECUTION_TOPIC:execution.result.v2}
 
 logging:
   level:

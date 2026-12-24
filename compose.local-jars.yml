@@ -1,0 +1,58 @@
+# Fast retest only: layer host-built bootJars over previously built JVM images.
+services:
+  auth-service:
+    volumes:
+      - type: bind
+        source: ./services/authentication-service/build/libs/auth-0.0.1-SNAPSHOT.jar
+        target: /app/app.jar
+        read_only: true
+        bind:
+          create_host_path: false
+  market-data-consumer:
+    volumes:
+      - type: bind
+        source: ./services/market-data-consumer/build/libs/market-data-consumer-0.0.1-SNAPSHOT.jar
+        target: /app/app.jar
+        read_only: true
+        bind:
+          create_host_path: false
+  matching-engine:
+    volumes:
+      - type: bind
+        source: ./services/matching-engine/build/libs/matching-engine-0.0.1-SNAPSHOT.jar
+        target: /app/app.jar
+        read_only: true
+        bind:
+          create_host_path: false
+  orders-service:
+    volumes:
+      - type: bind
+        source: ./services/orders-service/build/libs/orders-service-0.0.1-SNAPSHOT.jar
+        target: /app/app.jar
+        read_only: true
+        bind:
+          create_host_path: false
+  portfolio-service:
+    volumes:
+      - type: bind
+        source: ./services/portfolio-service/build/libs/portfolio-service-0.0.1-SNAPSHOT.jar
+        target: /app/app.jar
+        read_only: true
+        bind:
+          create_host_path: false
+  transaction-processor:
+    volumes:
+      - type: bind
+        source: ./services/transaction-processor/build/libs/transaction-processor-0.0.1-SNAPSHOT.jar
+        target: /app/app.jar
+        read_only: true
+        bind:
+          create_host_path: false
+  user-registration-service:
+    volumes:
+      - type: bind
+        source: ./services/user-registration-service/build/libs/user-registration-service-0.0.1-SNAPSHOT.jar
+        target: /app/app.jar
+        read_only: true
+        bind:
+          create_host_path: false

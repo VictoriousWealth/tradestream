@@ -19,7 +19,7 @@ public interface IngestedFillRepository extends JpaRepository<IngestedFill, Inge
   @Query(value = """
     INSERT INTO ingested_fills(order_id, trade_id, ticker, ts)
     VALUES (:orderId, :tradeId, :ticker, :ts)
-    ON CONFLICT (order_id, trade_id) DO NOTHING
+    ON CONFLICT DO NOTHING
     """, nativeQuery = true)
   int tryInsert(@Param("orderId") UUID orderId,
                 @Param("tradeId") UUID tradeId,

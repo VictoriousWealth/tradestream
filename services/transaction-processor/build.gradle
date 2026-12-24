@@ -24,8 +24,9 @@ repositories {
 }
 
 dependencies {
+    testRuntimeOnly 'com.h2database:h2'
 	// --- Spring starters ---
-    implementation 'org.springframework.boot:spring-boot-starter-web'          // Orders enrichment client (RestTemplate)
+    implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-validation'   // @Valid, jakarta validation
     implementation 'org.springframework.boot:spring-boot-starter-actuator'     // health/metrics
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'     // JPA/Hibernate
@@ -44,6 +45,7 @@ dependencies {
     // --- Test ---
     testImplementation 'org.springframework.boot:spring-boot-starter-test'      // JUnit + AssertJ, etc.
     testImplementation 'org.springframework.kafka:spring-kafka-test'             // Kafka test utils & @EmbeddedKafka
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testImplementation 'org.testcontainers:junit-jupiter'
     testImplementation 'org.testcontainers:postgresql'
     testImplementation 'org.testcontainers:kafka'
@@ -52,3 +54,8 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+sourceSets.main.java.srcDir '../shared/http'
+sourceSets.main.java.srcDir '../shared/kafka'
+sourceSets.main.java.srcDir '../shared/outbox'
+sourceSets.test.resources.srcDir '../shared/test'

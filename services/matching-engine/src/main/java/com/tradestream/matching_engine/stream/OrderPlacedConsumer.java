@@ -9,7 +9,6 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,35 +38,27 @@ public class OrderPlacedConsumer {
         }
     )
     @Transactional
-    public void onMessage(ConsumerRecord<String, OrderPlacedEvent> rec, Acknowledgment ack) {
+    public void onMessage(ConsumerRecord<String, OrderPlacedEvent> rec) {
         OrderPlacedEvent evt = rec.value();
         
-        UUID messageId = extractMessageId(rec, null);
-        if (messageId == null) {
-            String rid = rec.topic() + "|" + rec.partition() + "|" + rec.offset();
-            messageId = UUID.nameUUIDFromBytes(rid.getBytes(StandardCharsets.UTF_8));
-        }
+        if (!evt.getTicker().equals(rec.key())) throw new IllegalArgumentException("Invalid ticker key");
+        UUID messageId = UUID.nameUUIDFromBytes((evt.getCommand() + ":" + evt.getOrderId())
+                .getBytes(StandardCharsets.UTF_8));
 
         if (msgRepo.existsByTopicAndMessageId(rec.topic(), messageId)) {
             log.info("DUP topic={} messageId={} - skipping", rec.topic(), messageId);
-            ack.acknowledge();
             return;
         }
 
-        matchingService.handleIncoming(evt);
+        switch (evt.getCommand()) {
+            case "PLACE" -> matchingService.handleIncoming(evt);
+            case "CANCEL", "EXPIRE" -> matchingService.cancel(evt);
+            default -> throw new IllegalArgumentException("Unknown command");
+        }
         msgRepo.save(ProcessedMessage.builder()
                 .topic(rec.topic())
                 .messageId(messageId)
                 .receivedAt(OffsetDateTime.now())
                 .build());
-
-        ack.acknowledge();
-    }
-
-    private UUID extractMessageId(ConsumerRecord<?,?> rec, UUID fallback) {
-        // Use header "eventId" if present; else fallback to orderId; ensures idempotency across retries.
-        var header = rec.headers().lastHeader("eventId");
-        if (header != null) try { return UUID.fromString(new String(header.value())); } catch (Exception ignore) {}
-        return fallback;
     }
 }

@@ -13,7 +13,6 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -21,8 +20,6 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import com.tradestream.orders_service.domain.Order;
 import com.tradestream.orders_service.domain.OrderStatus;
@@ -31,7 +28,6 @@ import com.tradestream.orders_service.domain.Side;
 import com.tradestream.orders_service.domain.TimeInForce;
 import com.tradestream.orders_service.dto.OrderResponse;
 import com.tradestream.orders_service.dto.PlaceOrderRequest;
-import com.tradestream.orders_service.events.OrderCancelledEvent;
 import com.tradestream.orders_service.events.OrderPlaced;
 import com.tradestream.orders_service.kafka.OrderProducer;
 import com.tradestream.orders_service.repo.OrderRepository;
@@ -48,21 +44,13 @@ class OrderServiceTest {
     private OrderProducer producer;
 
     @Mock
-    private KafkaTemplate<String, Object> kafkaTemplate;
+    private Wallet wallet;
 
     @InjectMocks
     private OrderService service;
 
     @Captor
     private ArgumentCaptor<OrderPlaced> orderPlacedCaptor;
-
-    @Captor
-    private ArgumentCaptor<OrderCancelledEvent> orderCancelledCaptor;
-
-    @BeforeEach
-    void setUp() {
-        ReflectionTestUtils.setField(service, "orderCancelledTopic", "order.cancelled.v1");
-    }
 
     @Test
     void placeRejectsLimitOrderWithoutPrice() {
@@ -149,13 +137,13 @@ class OrderServiceTest {
                 .updatedAt(Instant.parse("2026-03-17T12:05:00Z"))
                 .build();
 
-        when(repo.findById(orderId)).thenReturn(Optional.of(existing));
+        when(repo.findByIdForUpdate(orderId)).thenReturn(Optional.of(existing));
 
-        Order result = service.cancelOrder(orderId);
+        Order result = service.cancelOrder(orderId, existing.getUserId());
 
         assertThat(result).isSameAs(existing);
         verify(repo, never()).save(any(Order.class));
-        verify(kafkaTemplate, never()).send(any(String.class), any(String.class), any(OrderCancelledEvent.class));
+        verify(producer, never()).publish(any());
     }
 
     @Test
@@ -177,18 +165,18 @@ class OrderServiceTest {
                 .updatedAt(Instant.parse("2026-03-17T12:00:00Z"))
                 .build();
 
-        when(repo.findById(orderId)).thenReturn(Optional.of(existing));
+        when(repo.findByIdForUpdate(orderId)).thenReturn(Optional.of(existing));
         when(repo.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Order result = service.cancelOrder(orderId);
+        Order result = service.cancelOrder(orderId, existing.getUserId());
 
-        assertThat(result.getStatus()).isEqualTo(OrderStatus.CANCELED);
-        verify(kafkaTemplate).send(eq("order.cancelled.v1"), eq("MSFT"), orderCancelledCaptor.capture());
-
-        OrderCancelledEvent event = orderCancelledCaptor.getValue();
-        assertThat(event.getOrderId()).isEqualTo(orderId);
-        assertThat(event.getUserId()).isEqualTo(userId);
-        assertThat(event.getTicker()).isEqualTo("MSFT");
-        assertThat(event.getQuantity()).isEqualByComparingTo("5");
+        assertThat(result.getStatus()).isEqualTo(OrderStatus.CANCEL_PENDING);
+        verify(producer).publish(orderPlacedCaptor.capture());
+        var event = orderPlacedCaptor.getValue();
+        assertThat(event.command()).isEqualTo("CANCEL");
+        assertThat(event.orderId()).isEqualTo(orderId);
+        assertThat(event.userId()).isEqualTo(userId);
+        assertThat(event.ticker()).isEqualTo("MSFT");
+        assertThat(event.quantity()).isEqualByComparingTo("5");
     }
 }

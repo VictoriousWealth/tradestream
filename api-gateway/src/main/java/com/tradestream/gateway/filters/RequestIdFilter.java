@@ -12,16 +12,22 @@ import java.util.UUID;
 public class RequestIdFilter {
   public static final String HEADER = "X-Request-Id";
   @Bean
-  public GlobalFilter addRequestIdHeaderFilter() {
-    return (exchange, chain) -> {
-      ServerHttpRequest req = exchange.getRequest();
-      if (!req.getHeaders().containsKey(HEADER)) {
-        var mutated = req.mutate().header(HEADER, UUID.randomUUID().toString()).build();
-        ServerWebExchange ex2 = exchange.mutate().request(mutated).build();
-        return chain.filter(ex2);
-      }
-      return chain.filter(exchange);
-    };
+  public GlobalFilter addRequestIdHeaderFilter(
+      @org.springframework.beans.factory.annotation.Value("${INTERNAL_TOKEN}") String token) {
+    if (token.isBlank()) throw new IllegalStateException("Missing INTERNAL_TOKEN");
+    return (exchange, chain) -> exchange.getPrincipal().map(java.security.Principal::getName)
+        .defaultIfEmpty("").flatMap(actor -> {
+          String id = UUID.randomUUID().toString();
+          var request = exchange.getRequest().mutate().headers(headers -> {
+            headers.remove("X-User-Id");
+            headers.remove("X-Internal-Caller");
+            headers.remove("Authorization");
+            headers.set("X-Internal-Token", token);
+            headers.set(HEADER, id);
+            if (!actor.isBlank()) headers.set("X-User-Id", actor);
+          }).build();
+          exchange.getResponse().getHeaders().set(HEADER, id);
+          return chain.filter(exchange.mutate().request(request).build());
+        });
   }
 }
-

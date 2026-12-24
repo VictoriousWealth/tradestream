@@ -1,3 +1,5 @@
+> Historical design and v1 notes. For the current simulation, use the [v2 quickstart](../../README.md) and its linked API, event contracts and runbook. Old commands and topic names below are superseded.
+
 # Market Data Consumer — Source of Truth
 
 **One-liner:** Kafka→Postgres aggregator that turns `TradeExecuted` events into OHLCV candles (`1m/5m/1h/1d`), exposes a tiny REST API for reads, and keeps “latest” responses hot via Redis with precise cache eviction.

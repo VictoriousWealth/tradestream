@@ -28,20 +28,23 @@ public class SecurityConfig {
       .cors(Customizer.withDefaults())
       .authorizeExchange(ex -> ex
         // Public health
-        .pathMatchers("/actuator/health", "/actuator/info").permitAll()
+        .pathMatchers("/actuator/health", "/", "/index.html", "/desk.js", "/desk.css").permitAll()
         // Public auth endpoints (edge validates JWT elsewhere)
         .pathMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
         .pathMatchers(HttpMethod.POST, "/api/auth/refresh").permitAll()
         // Public registration (still header-gated at downstream)
         .pathMatchers(HttpMethod.POST, "/api/users/register").permitAll()
         // Everything else needs a valid JWT
-        .anyExchange().authenticated()
+        .pathMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
+        .pathMatchers(HttpMethod.POST, "/api/orders/**").hasAuthority("SCOPE_write:transaction")
+        .pathMatchers(HttpMethod.GET, "/api/**").hasAuthority("SCOPE_read:*")
+        .anyExchange().denyAll()
       )
       .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(converter())));
     return http.build();
   }
 
-  private ReactiveJwtAuthenticationConverterAdapter converter() {
+  ReactiveJwtAuthenticationConverterAdapter converter() {
     var delegate = new JwtAuthenticationConverter();
     delegate.setJwtGrantedAuthoritiesConverter((Jwt jwt) -> {
       Object scopes = jwt.getClaims().getOrDefault("scopes", jwt.getClaims().get("scope"));

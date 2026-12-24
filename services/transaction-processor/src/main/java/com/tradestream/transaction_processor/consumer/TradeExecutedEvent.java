@@ -8,6 +8,8 @@ import lombok.Data;
 
 @Data
 public class TradeExecutedEvent {
+    private UUID buyerUserId;
+    private UUID sellerUserId;
     private UUID tradeId;
     private UUID buyOrderId;
     private UUID sellOrderId;

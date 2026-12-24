@@ -83,12 +83,12 @@ public class TokenService {
 
 
     // Add method to generate JWT here using `privateKey`
-    public String generateAccessToken(String username, UUID userId, String... scopes) {
+    public String generateAccessToken(UUID id, String username, UUID userId, String... scopes) {
         Instant now = Instant.now();
         Instant expiry = now.plusSeconds(15 * 60); // 15 minutes
 
         return Jwts.builder()
-                .setId(UUID.randomUUID().toString())
+                .setId(id.toString())
                 .setSubject(userId.toString())
                 .setHeaderParam("typ", "JWT")
                 .setHeaderParam("alg", "PS256")
@@ -103,12 +103,12 @@ public class TokenService {
                 .compact();
     }
 
-    public String generateRefreshToken(String username, UUID userId, String... scopes) {
+    public String generateRefreshToken(UUID id, String username, UUID userId, String... scopes) {
         Instant now = Instant.now();
         Instant expiry = now.plusSeconds(30 * 24 * 60 * 60); // 30 days
 
         return Jwts.builder()
-                .setId(UUID.randomUUID().toString())
+                .setId(id.toString())
                 .setSubject(userId.toString())
                 .setHeaderParam("typ", "JWT")
                 .setHeaderParam("alg", "PS256")
@@ -123,68 +123,16 @@ public class TokenService {
                 .compact();
     }
 
-    public String extractUsernameFromRefreshToken(String refreshToken) {        
+    public Claims verifyRefresh(String token) {
         try {
-            Claims claims = parseToken(refreshToken);
-            if (isNotRefreshToken(refreshToken)) {
-                throw new InvalidRefreshTokenException("Token is not a refresh token");
-            }
-            return claims.get("username", String.class);
-        } catch (JwtException e) {
-            throw new InvalidRefreshTokenException("Invalid refresh token: unexpected format or tampering", e);
+            var jwt = Jwts.parserBuilder().setSigningKey(publicKey)
+                    .requireIssuer("authentication-service").requireAudience("api-gateway")
+                    .require("token_type", "refresh").build().parseClaimsJws(token);
+            if (!"PS256".equals(jwt.getHeader().getAlgorithm()) || jwt.getBody().getExpiration() == null)
+                throw new InvalidRefreshTokenException("Invalid token");
+            return jwt.getBody();
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new InvalidRefreshTokenException("Invalid token", e);
         }
     }
-
-    public UUID extractUserIdFromRefreshToken(String refreshToken) {
-        try {
-            Claims claims = parseToken(refreshToken);
-            if (isNotRefreshToken(refreshToken)) {
-                throw new InvalidRefreshTokenException("Token is not a refresh token");
-            }
-            return UUID.fromString(claims.getSubject());
-        } catch (JwtException e) {
-            throw new InvalidRefreshTokenException("Invalid refresh token: unexpected format or tampering", e);
-        }
-    }
-
-    public String[] extractScopesFromRefreshToken(String refreshToken) {
-        try {
-            Claims claims = parseToken(refreshToken);
-            if (isNotRefreshToken(refreshToken)) {
-                throw new InvalidRefreshTokenException("Token is not a refresh token");
-            }
-            Object rawScopes = claims.get("scopes");
-
-            if (rawScopes == null) {
-                throw new InvalidRefreshTokenException("Invalid refresh token: unexpected format or tampering");   
-            }
-
-            if (rawScopes instanceof List<?>) {
-                List<?> list = (List<?>) rawScopes;
-                return list.stream().map(Object::toString).toArray(String[]::new);
-            } else if (rawScopes instanceof String[]) {
-                return (String[]) rawScopes;
-            } else {
-                throw new ScopesClaimInUnknownFormatException("Scopes claim is in an unknown format");
-            }
-
-        } catch (JwtException e) {
-            throw new InvalidRefreshTokenException("Invalid refresh token", e);
-        }
-    }
-
-    private Claims parseToken(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(publicKey) // Required for parsing signed JWTs even though validation is done at the api-gateway
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
-    }
-
-    public boolean isNotRefreshToken(String token) {
-        return !"refresh".equals(parseToken(token).get("token_type", String.class));
-    }
-
-
 }
-

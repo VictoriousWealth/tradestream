@@ -1,6 +1,8 @@
 package com.tradestream.orders_service.web;
 
 import java.util.UUID;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.server.ResponseStatusException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,18 +31,38 @@ public class OrdersController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public OrderResponse place(@Valid @RequestBody PlaceOrderRequest req) {
-        return service.place(req);
+    public OrderResponse place(@Valid @RequestBody PlaceOrderRequest req,
+            @RequestHeader("X-User-Id") UUID actor,
+            @RequestHeader(value="Idempotency-Key", required=false) String key) {
+        if (!actor.equals(req.userId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return service.place(req, key);
+    }
+
+    @GetMapping
+    public Object history(@RequestHeader("X-User-Id") UUID actor) {
+        return service.history(actor);
+    }
+
+    @GetMapping("/instruments")
+    public Object instruments() {
+        return com.tradestream.shared.Instruments.SYMBOLS;
+    }
+
+    @GetMapping("/balances")
+    public Object balances(@RequestHeader("X-User-Id") UUID actor) {
+        return service.balances(actor);
     }
 
     @GetMapping("/{id}")
-    public OrderResponse get(@PathVariable UUID id) {
-        return service.get(id);
+    public OrderResponse get(@PathVariable UUID id, @RequestHeader("X-User-Id") UUID actor) {
+        var response = service.get(id);
+        if (!actor.equals(response.userId())) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return response;
     }
 
     @PostMapping("/{id}/cancel")
-    public ResponseEntity<Order> cancelOrder(@PathVariable UUID id) {
-        Order cancelled = service.cancelOrder(id);
-        return ResponseEntity.ok(cancelled);
+    public ResponseEntity<Order> cancelOrder(@PathVariable UUID id, @RequestHeader("X-User-Id") UUID actor) {
+        Order cancelled = service.cancelOrder(id, actor);
+        return ResponseEntity.accepted().body(cancelled);
     }
 }

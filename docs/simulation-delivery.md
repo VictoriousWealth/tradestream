@@ -1,0 +1,98 @@
+# Simulation delivery record
+
+Base 037fb73. Branch feat/trading-simulation-hardening. Historical reviews, diagrams and benchmark captures describe the previous protocol. This record tracks the replacement and its evidence.
+
+## Plan before implementation
+
+- Correctness (in progress). Single ordered command stream per symbol, transaction-local price/time queues, idempotent outcomes, database-backed outboxes, wallet reservation and settlement. Test no-liquidity, expiry, replay, cancellation and failed transactions.
+- Access control (planned). Bind commands and reads to verified identities, rotate refresh sessions, protect internal calls. Test wrong-owner, wrong-token and logout cases.
+- Product (planned). Market catalogue, quotes, orders, executions, account and portfolio reporting, simulated liquidity and live dashboard.
+- Operations (planned). Repeatable builds, migrations, integration assertions, monitoring, recovery, benchmark timing and CI.
+- Acceptance (pending). Four successful verification passes on the final changes, followed by the requested email. Record failures and reruns separately.
+
+Keep the simulation local, isolated from real trading and existing Docker volumes. Use the existing Spring service boundaries. Reservations belong with Orders to avoid a distributed transaction on placement.
+
+
+## Transport in progress
+
+Compose builds from services/ to include shared HTTP, Kafka and outbox sources. The gateway builds its own Java 21 jar. Use a new Compose project, fresh databases and a private INTERNAL_TOKEN. Delivery is at least once. Failed listeners block the partition rather than skipping financial records; inspect logs, lag and oldest outbox age before restarting. No historical wallet backfill is implied.
+
+## Orders implemented, pending tests
+
+Accounts start with 10,000 USD and 10 AAPL at 100. Orders reserves funds or inventory, checks precision and caps market buys at 1,000 USD/share. GET /api/orders and /api/orders/balances are owner-only. An optional Idempotency-Key binds a request to one order. A cancel returns 202; only the engine can finalize it. Remaining holds are released on final rejection or cancellation.
+
+## Matching and projections implemented, pending tests
+
+order.commands.v2 (PLACE/CANCEL, keyed by ticker) -> execution.result.v2 (fills and terminal outcomes) -> trade.settled.v2 (both owners, stable trade ID) -> transaction.recorded.v2 (stable transaction ID, user:ticker key). A command rebuilds a private book excluding its owner. Candle open/close use event time; cache invalidation runs after commit. Portfolio rejects an impossible sell instead of silently truncating it.
+
+## Identity implemented, pending tests
+
+Registration owns auth migrations. Gateway validates issuer, audience, access type, scope and live session; downstream services require the shared internal token. Refresh consumes the previous session atomically; logout removes all sessions for that user. Auth must be reachable on protected requests. Only health and the static desk are public GET routes.
+
+## First checks and correction
+
+Orders Gradle suite passed before expanded coverage. The single-stock grant made the remaining symbols unusable. All six symbols now start at ten shares each with a reference price of 100; portfolio marks update from settled trades. Added order fill, book priority, FOK, market and UTC boundary checks. Compose build started; no acceptance round counted yet.
+
+## Validation in progress
+
+Added scripts/unit.sh and scripts/verify.mjs, wired into CI. The latter uses the gateway only and unique accounts; run in isolation. Existing database-bound smoke contexts require RUN_CONTEXT_TESTS=true. Orders retains its H2 context check by default.
+
+Added default registration, JWT, journal deduplication and long-only position tests. Fixed whitespace from the auth edit and pointed the local deploy helper at the same Compose project.
+
+## Desk in progress
+
+The same-origin gateway serves a polling desk at /. The quote endpoint groups active depth by price and removes the caller's own orders. Tokens are in memory only. The account can submit orders, cancel outstanding quantities and inspect fills and positions. Market data is simulated, not a live exchange feed.
+
+## Resuming verification
+
+The preflight was interrupted for disk pressure before full verification. Restart from zero rounds. Corrected the transaction processor shared source locations and added explicit JUnit launchers to its build and Market Data. Run unit and Docker builds in sequence. Then verify persistence, fault recovery, repeatability and the desk against isolated simulation data.
+
+Docker preflight: use a locked Gradle build cache, a Maven cache, the installed broker digest, one Compose worker and explicit execution topic. Use MockitoBean for the Spring MVC slice.
+
+## Lifecycle and recovery checks
+
+Preflight: seven Gradle builds successful, 19 passed, six environment-bound startup checks skipped. Restore DAY (midnight UTC), poison-record quarantine, broker replay, engine restart and IOC partial-fill coverage before counting acceptance. Expiry must share the order command queue. Only undecodable records may bypass normal retries, after an acknowledged diagnostic copy.
+
+Added optional, bounded demo liquidity via normal user orders (node scripts/liquidity.mjs), a wall-clock benchmark (bash bench.sh) and public checks for depth, concurrent reservation, immediate cancel and partial market IOC. Do not run the demo or benchmark during verification. Historical benchmark artifacts are not current performance evidence.
+
+Added a separate local recovery exercise: restart with a resting order, quarantine a malformed command, fill the recovered order, replay all four event types and check lag, queues, cash and projections. Bounded individual JVM heap and processor use for the local stack. Existing Docker workloads remain untouched.
+
+## Documentation migration
+
+Root quickstart, API, event contracts, security, limitations, testing and runbook now describe v2. Existing service-specific notes below their migration notices are historical. Performance numbers must be regenerated on the current protocol.
+
+## Test isolation
+
+Replace the six conditional startup checks with a shared H2 test profile. Authentication mocks only its key-dependent signer in the context test. The unit runner also packages bootJars; an optional local Compose overlay can use those exact files for iterative checks. Normal CI and the default launcher build from source.
+
+Serialized login, refresh and logout using a per-user row lock. Added a database transaction regression that fails the second leg, checks holds, orders, outbox and replay markers, then retries the corrected event twice. Settlement now requires both pre-opened balance rows.
+
+Gateway tests now sign ephemeral PS256 fixtures, use a loopback session stub, check a read-only principal, and reject refresh, expired, wrong-audience and revoked tokens. Access expiry must be present.
+
+Preflight failure: H2 did not recognize PostgreSQL TIMESTAMPTZ in the outbox fixture. Added a test-only type alias before executing the actual SQL files, preserving Flyway migration checksums. Retry required.
+
+The corrected H2 settlement rollback and replay test passed. Initial Compose preflight timed out before Spring opened the HTTP ports under concurrent startup. Migrations were running, not a successful acceptance. Added JVM startup limits, probe grace periods and a staged startup helper. Stopped just the four preflight applications while building corrected jars.
+
+## Integrated preflight
+
+Staged launch healthy across 16 containers. Gradle: 27 passed, 0 skipped. Maven: 2 passed, 0 skipped. Public preflight passed trading, validation, ownership, cached reads, journal and concurrency but failed logout with a redirect to auth-service. Disable the default servlet logout handler to reach database revocation. Reject redirects in the API client. Acceptance not yet counted.
+
+Logout correction passed the full public suite. All 16 containers healthy. Recovery preflight hit a 12-second registration timeout before any order. Set bounded 30-second client and 60-second projection deadlines, and allow up to 240 seconds for the isolated restart. No financial assertions removed.
+
+Engine restarted with the original AMZN order, malformed command quarantined and two shares filled at 105 (verified in Orders PostgreSQL). HTTP polling failed with 504 despite settlement. Replaced shorthand circuit breaker parameters with explicit names and fallback URIs, bounded connect/response/deadline limits and added a controlled journal outage check. No failed attempt counts toward acceptance.
+
+Recovery preflight passed after gateway correction: matched across restart, quarantined malformed input, replayed all four events without projection drift, drained all outboxes, observed zero lag on six groups and verified 503 during a temporary transaction-processor outage and successful reads after restart.
+
+## Acceptance
+
+1. Updated public suite passed with 16/16 Compose containers healthy. Gradle reports: 27 tests, no skips or failures. Rebuilt Maven gateway: 2 tests, no skips or failures. Additional browser, recovery and persistence rounds pending.
+
+Browser preflight: 390px mobile viewport showed a $100 cash hold and full release on cancel. Found a stale success notice, replacement of unchanged order rows on every poll, and a missing favicon. Corrected the desk, including limit display. Restart acceptance count on the final image.
+
+## Final image checks (supersedes initial count)
+
+1. Public suite passed on the rebuilt gateway and tested service jars. Maven reported two successful tests; the seven Gradle reports totalled 27, zero skips and zero failures. Authentication was retested after the logout fix.
+2. Browser login at desktop size, then 390x844 order placement and cancellation. Same cancel button survived multiple polls; $100 released and $10,000 available, cancellation notice and logout confirmed. No console error on fresh load. Public suite repeated successfully.
+
+3. Restarted Matching with a resting order. Verified quarantined malformed input, FOK fill, duplicate command, execution, settlement and ledger events. All six groups at zero lag, all three outboxes empty. Stopped the journal, confirmed the gateway's structured 503, restarted it, then ran the full public suite successfully.
+4. Pending comparison: before stopping all 16 isolated containers, 62 orders, 39 total filled shares across both legs, 190 units of each ticker, $190,000 USD, zero reserved and empty Orders outbox.

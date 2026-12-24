@@ -3,11 +3,11 @@ package com.tradestream.matching_engine.matching;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,38 +32,37 @@ public class MatchingService {
     private final RestingOrderRepository restingRepo;
     private final TradePublisher tradePublisher;
 
-    // ticker -> order book (in-memory)
-    private final Map<String, OrderBook> books = new ConcurrentHashMap<>();
-
-    public void loadActiveOrders(List<RestingOrder> active) {
-        log.info("Loading {} active orders into in-memory books", active.size());
-        active.forEach(ro -> {
-            books.computeIfAbsent(ro.getTicker(), t -> new OrderBook()).add(ro);
-            log.debug("Loaded order {} into book for {}", ro.getId(), ro.getTicker());
-        });
-    }
-
     @Transactional
-    public void cancel(UUID orderId) {
-        log.info("Received cancel for orderId={}", orderId);
-        restingRepo.findById(orderId).ifPresentOrElse(ro -> {
-            ro.setStatus("CANCELED");
-            restingRepo.save(ro);
-            books.computeIfAbsent(ro.getTicker(), t -> new OrderBook()).remove(ro);
-            boolean removed = true;
-            log.info("Cancel applied: id={} ticker={} removedFromBook={}", orderId, ro.getTicker(), removed);
-        }, () -> log.warn("Cancel requested for unknown orderId={}", orderId));
+    public void cancel(OrderPlacedEvent evt) {
+        restingRepo.findById(evt.getOrderId())
+                .filter(ro -> "ACTIVE".equals(ro.getStatus()) || "PARTIALLY_FILLED".equals(ro.getStatus()))
+                .ifPresent(ro -> {
+                    if (!ro.getUserId().equals(evt.getUserId()) || !ro.getTicker().equals(evt.getTicker()))
+                        throw new IllegalArgumentException("Cancel mismatch");
+                    var status = "EXPIRE".equals(evt.getCommand()) ? "EXPIRED" : "CANCELED";
+                    ro.setStatus(status);
+                    tradePublisher.finish(evt, status);
+                });
     }
 
     @Transactional
     public boolean handleIncoming(OrderPlacedEvent evt) {
         log.info("Handling incoming order: {}", evt);
+        var midnight = Instant.now().truncatedTo(ChronoUnit.DAYS);
+        if (evt.getTimeInForce() == TimeInForce.DAY && evt.getTimestamp().isBefore(midnight)) {
+            tradePublisher.finish(evt, "EXPIRED");
+            return false;
+        }
         RestingOrder incoming = toResting(evt);
-        OrderBook book = books.computeIfAbsent(incoming.getTicker(), t -> new OrderBook());
+        OrderBook book = new OrderBook();
+        restingRepo.activeOpponents(incoming.getTicker(), incoming.getUserId()).stream()
+                .filter(o -> o.getTimeInForce() != TimeInForce.DAY || !o.getCreatedAt().toInstant().isBefore(midnight))
+                .forEach(book::add);
 
         // FOK pre-check
         if (incoming.getTimeInForce() == TimeInForce.FOK && !canFullyFill(incoming, book)) {
             log.info("Rejecting FOK order {} - cannot fully fill", incoming.getId());
+            tradePublisher.finish(evt, "REJECTED");
             return false;
         }
 
@@ -100,11 +99,13 @@ public class MatchingService {
 
         if (incoming.getTimeInForce() == TimeInForce.IOC) {
             log.info("Order {} IOC - unfilled qty canceled", incoming.getId());
+            tradePublisher.finish(evt, "CANCELED");
             return false;
         }
 
         if (incoming.getOrderType() == OrderType.MARKET) {
             log.info("Order {} MARKET - remainder canceled", incoming.getId());
+            tradePublisher.finish(evt, "CANCELED");
             return false;
         }
 
@@ -115,7 +116,6 @@ public class MatchingService {
         incoming.setStatus(incoming.getRemainingQuantity().compareTo(incoming.getOriginalQuantity()) < 0
                 ? "PARTIALLY_FILLED" : "ACTIVE");
         restingRepo.save(incoming);
-        book.add(incoming);
         log.info("Rested order {} with status {} and remaining qty {}",
                 incoming.getId(), incoming.getStatus(), incoming.getRemainingQuantity());
         return false;
@@ -133,7 +133,7 @@ public class MatchingService {
                 .ticker(a.getTicker())
                 .price(price)
                 .quantity(qty)
-                .timestamp(OffsetDateTime.now().withNano(0))
+                .timestamp(OffsetDateTime.now())
                 .build();
 
         tradePublisher.publish(trade, a.getTicker()); // key by ticker for downstream partitioning

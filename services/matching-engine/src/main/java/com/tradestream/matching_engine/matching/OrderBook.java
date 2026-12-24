@@ -22,10 +22,12 @@ public class OrderBook {
         Comparator<RestingOrder> bidCmp = Comparator
                 .comparing(OrderBook::priceOrThrow)      // highest first
                 .reversed()
-                .thenComparing(RestingOrder::getCreatedAt);
+                .thenComparing(RestingOrder::getCreatedAt)
+                .thenComparing(RestingOrder::getId);
         Comparator<RestingOrder> askCmp = Comparator
                 .comparing(OrderBook::priceOrThrow)      // lowest first
-                .thenComparing(RestingOrder::getCreatedAt);
+                .thenComparing(RestingOrder::getCreatedAt)
+                .thenComparing(RestingOrder::getId);
         this.bids = new PriorityQueue<>(bidCmp);
         this.asks = new PriorityQueue<>(askCmp);
     }

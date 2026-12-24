@@ -17,6 +17,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         // 🔹 Disable CSRF (only for APIs; keep it enabled for traditional web apps)
         http.csrf(AbstractHttpConfigurer::disable);
+        // The controller revokes database sessions; never redirect API clients to a login form.
+        http.logout(AbstractHttpConfigurer::disable);
 
         // 🔹 CORS configuration (enable if frontend is on a different origin)
         http.cors(Customizer.withDefaults());
@@ -27,9 +29,9 @@ public class SecurityConfig {
 
         // 🔹 Authorization
         http.authorizeHttpRequests(auth -> {
-            auth.requestMatchers(HttpMethod.GET, "/", "/actuator/health", "/actuator/health/**", "/actuator/info").permitAll();
+            auth.requestMatchers(HttpMethod.GET, "/", "/actuator/health", "/actuator/health/**", "/actuator/info", "/sessions/**").permitAll();
             auth.requestMatchers("/error").permitAll();
-            auth.requestMatchers(HttpMethod.POST, "/login", "/refresh").permitAll();            
+            auth.requestMatchers(HttpMethod.POST, "/login", "/refresh", "/logout").permitAll();
             auth.anyRequest().denyAll(); // Protect all other routes by denying access
         });
 

@@ -45,15 +45,18 @@ public class AggregationService {
 
         for (Interval itv : SUPPORTED) {
             Instant bucket = Bucketizer.bucketStart(t.timestamp(), itv);
-            candleRepo.upsertCandle(ticker, itv.code(), bucket, price, qty);
-
-            // ✅ Evict the cache key "1m:AAPL", "5m:AAPL", etc.
-            cacheOps.evictLatest(ticker, itv.code());
+            candleRepo.upsertCandle(ticker, itv.code(), bucket, price, qty, t.timestamp());
         }
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+            new org.springframework.transaction.support.TransactionSynchronization() {
+                @Override public void afterCommit() {
+                    for (var itv : SUPPORTED) cacheOps.evictLatest(ticker, itv.code());
+                }
+            });
         return true;
     }
 
-    public List<?> recentCandles(String ticker, String interval, int limit) {
+    public List<com.tradestream.market_data_consumer.domain.Candle> recentCandles(String ticker, String interval, int limit) {
         return candleRepo.findRecent(ticker, interval, PageRequest.of(0, limit));
     }
 }

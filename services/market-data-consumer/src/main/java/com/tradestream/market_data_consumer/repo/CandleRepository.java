@@ -41,13 +41,16 @@ public interface CandleRepository extends JpaRepository<Candle, UUID> {
     @Modifying
     @Transactional
     @Query(value = """
-        INSERT INTO candles (id, ticker, interval, bucket_start, open, high, low, close, volume, updated_at)
-        VALUES (gen_random_uuid(), :ticker, :interval, :bucketStart, :price, :price, :price, :price, :qty, NOW())
+        INSERT INTO candles (id, ticker, interval, bucket_start, open, high, low, close, volume, updated_at, first_ts, last_ts)
+        VALUES (gen_random_uuid(), :ticker, :interval, :bucketStart, :price, :price, :price, :price, :qty, NOW(), :ts, :ts)
         ON CONFLICT (ticker, interval, bucket_start)
         DO UPDATE SET
           high = GREATEST(candles.high, EXCLUDED.high),
           low  = LEAST(candles.low,  EXCLUDED.low),
-          close = EXCLUDED.close,
+          open = CASE WHEN EXCLUDED.first_ts < candles.first_ts THEN EXCLUDED.open ELSE candles.open END,
+          close = CASE WHEN EXCLUDED.last_ts >= candles.last_ts THEN EXCLUDED.close ELSE candles.close END,
+          first_ts = LEAST(candles.first_ts, EXCLUDED.first_ts),
+          last_ts = GREATEST(candles.last_ts, EXCLUDED.last_ts),
           volume = candles.volume + EXCLUDED.volume,
           updated_at = NOW()
         """, nativeQuery = true)
@@ -55,5 +58,5 @@ public interface CandleRepository extends JpaRepository<Candle, UUID> {
                      @Param("interval") String interval,
                      @Param("bucketStart") Instant bucketStart,
                      @Param("price") BigDecimal price,
-                     @Param("qty") BigDecimal qty);
+                     @Param("qty") BigDecimal qty, @Param("ts") Instant timestamp);
 }

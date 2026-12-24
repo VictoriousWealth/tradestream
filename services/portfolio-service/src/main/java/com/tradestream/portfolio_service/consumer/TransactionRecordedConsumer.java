@@ -30,22 +30,8 @@ public class TransactionRecordedConsumer {
         "spring.json.use.type.headers=false"
       }
   )
-  public void onMessage(ConsumerRecord<String, TransactionRecordedEvent> rec,
-                        @Header(name = KafkaHeaders.ACKNOWLEDGMENT, required = false) Acknowledgment ack,
-                        @Header(name = "eventId", required = false) byte[] eventIdHeader) {
-
-    TransactionRecordedEvent evt = rec.value();
-    UUID msgId = evt.getEventId();
-    if (msgId == null && eventIdHeader != null) {
-      try { msgId = UUID.fromString(new String(eventIdHeader, StandardCharsets.UTF_8)); } catch (Exception ignore) {}
-    }
-    // last resort – stable synthetic id from partition/offset
-    if (msgId == null) {
-      String rid = rec.topic() + "|" + rec.partition() + "|" + rec.offset();
-      msgId = UUID.nameUUIDFromBytes(rid.getBytes(StandardCharsets.UTF_8));
-    }
-
-    projector.apply(rec.topic(), msgId, evt);
-    if (ack != null) ack.acknowledge();
+  public void onMessage(ConsumerRecord<String, TransactionRecordedEvent> rec) {
+    var event = rec.value();
+    projector.apply(rec.topic(), event.getEventId(), event);
   }
 }

@@ -12,5 +12,7 @@ public record TradeExecuted(
     String ticker,
     BigDecimal price,
     BigDecimal quantity,
-    Instant timestamp
+    Instant timestamp,
+    UUID orderId,
+    String status
 ) {}

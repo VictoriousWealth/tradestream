@@ -10,8 +10,13 @@ spring:
   flyway:
     enabled: false
   kafka:
+    listener:
+      auto-startup: false
     bootstrap-servers: localhost:9092
 
 management:
   server:
     port: 0
+
+outbox:
+  start: 3600000

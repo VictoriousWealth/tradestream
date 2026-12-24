@@ -48,3 +48,7 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+sourceSets.main.java.srcDir '../shared/http'
+sourceSets.main.java.srcDir '../shared/kafka'
+sourceSets.main.java.srcDir '../shared/outbox'

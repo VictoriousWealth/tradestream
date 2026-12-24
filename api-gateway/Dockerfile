@@ -1,8 +1,9 @@
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY pom.xml .
+COPY src src
+RUN --mount=type=cache,id=tradestream-maven,target=/root/.m2 mvn -B -ntp package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-ARG JAR_FILE=target/api-gateway-*.jar
-COPY ${JAR_FILE} app.jar
-HEALTHCHECK --interval=30s --timeout=3s --retries=5 CMD curl -fsS http://localhost:8080/actuator/health || exit 1
-EXPOSE 8080
+COPY --from=build /app/target/*.jar app.jar
 ENTRYPOINT ["java","-jar","/app/app.jar"]
-

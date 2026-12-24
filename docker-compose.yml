@@ -10,13 +10,14 @@ services:
     build:
       context: ./api-gateway
       dockerfile: Dockerfile
-    image: tradestream-api-gateway:dev
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:${GATEWAY_PORT:-8080}:8080"]
     depends_on:
       auth-service: { condition: service_healthy }
       user-registration-service: { condition: service_healthy }
       redis: { condition: service_healthy }
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms48m -Xmx256m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?generate a private token first}
       SERVER_PORT: 8080
       AUTH_BASE_URL: http://auth-service:8082
       REG_BASE_URL: http://user-registration-service:8081
@@ -28,15 +29,20 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWS_ALGORITHM: PS256
     restart: unless-stopped
     healthcheck:
-      test: ["CMD","curl","-f","http://localhost:8080/actuator/health"]
+      interval: 5s
+      retries: 24
+      start_period: 180s
+      timeout: 8s
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
     secrets:
       - jwt_public.pem
     networks: [public_net, private_net]
   # --- Auth & Users ---
   user-registration-service:
-    build: { context: ./services/user-registration-service, dockerfile: Dockerfile }
-    image: tradestream-user-registration-service:dev
+    build: { context: ./services, dockerfile: user-registration-service/Dockerfile }
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms48m -Xmx256m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?generate a private token first}
       SERVER_PORT: 8081
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/authdb
       SPRING_DATASOURCE_USERNAME: authuser
@@ -48,13 +54,18 @@ services:
       postgres: { condition: service_healthy }
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 5s
+      retries: 24
+      start_period: 180s
+      timeout: 8s
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
     networks: [private_net]
 
   auth-service:
-    build: { context: ./services/authentication-service, dockerfile: Dockerfile }
-    image: tradestream-auth-service:dev
+    build: { context: ./services, dockerfile: authentication-service/Dockerfile }
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms48m -Xmx256m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?generate a private token first}
       SERVER_PORT: 8082
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/authdb
       SPRING_DATASOURCE_USERNAME: authuser
@@ -65,18 +76,23 @@ services:
       JWT_PRIVATE_KEY_PATH: /run/secrets/jwt_private.pem
       JWT_PUBLIC_KEY_PATH: /run/secrets/jwt_public.pem
     depends_on:
-      postgres: { condition: service_healthy }
+      user-registration-service: { condition: service_healthy }
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 5s
+      retries: 24
+      start_period: 180s
+      timeout: 8s
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
     secrets: [jwt_private.pem, jwt_public.pem]
     networks: [private_net]
 
   # --- Orders & Matching ---
   orders-service:
-    build: { context: ./services/orders-service, dockerfile: Dockerfile }
-    image: tradestream-orders-service:dev
+    build: { context: ./services, dockerfile: orders-service/Dockerfile }
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms48m -Xmx256m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?generate a private token first}
       SERVER_PORT: 8085
       SPRING_DATASOURCE_URL: jdbc:postgresql://orders_postgres:5432/ordersdb
       SPRING_DATASOURCE_USERNAME: ordersuser
@@ -86,52 +102,55 @@ services:
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration
 
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
-      KAFKA_TOPIC_ORDER_PLACED: order.placed.v1
-      KAFKA_TOPIC_ORDER_CANCELLED: order.cancelled.v1
-      KAFKA_TOPIC_TRADE_EXECUTED: trade.executed.v1
+      KAFKA_TOPIC_ORDER_PLACED: order.commands.v2
+      KAFKA_TOPIC_TRADE_EXECUTED: trade.settled.v2
     depends_on:
       orders_postgres: { condition: service_healthy }
       redpanda: { condition: service_healthy }
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 5s
+      retries: 24
+      start_period: 180s
+      timeout: 8s
+      test: ["CMD", "curl", "-fsS", "http://localhost:8085/actuator/health"]
     networks: [private_net]
 
   matching-engine:
-    build: { context: ./services/matching-engine, dockerfile: Dockerfile }
-    image: tradestream-matching-engine:dev
+    build: { context: ./services, dockerfile: matching-engine/Dockerfile }
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms48m -Xmx256m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?generate a private token first}
       SERVER_PORT: 8086
-      ENGINE_PARTITIONS: "by-ticker"
       SPRING_DATASOURCE_URL: jdbc:postgresql://matching_postgres:5432/matchingdb
       SPRING_DATASOURCE_USERNAME: matchinguser
       SPRING_DATASOURCE_PASSWORD: matchingpass
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
       SPRING_FLYWAY_ENABLED: "true"
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration
-      SPRING_MAIN_ALLOW_CIRCULAR_REFERENCES: "true"
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
-      KAFKA_TOPIC_ORDER_PLACED: order.placed.v1
-      KAFKA_TOPIC_ORDER_CANCELLED: order.cancelled.v1
-      KAFKA_TOPIC_TRADE_EXECUTED: trade.executed.v1
-      TRADESTREAM_TOPICS_ORDERPLACED: order.placed.v1
-      TRADESTREAM_TOPICS_ORDERCANCELLED: order.cancelled.v1
-      TRADESTREAM_TOPICS_TRADEEXECUTED: trade.executed.v1
+      KAFKA_TOPIC_ORDER_PLACED: order.commands.v2
+      EXECUTION_TOPIC: execution.result.v2
       KAFKA_CONSUMER_GROUP: matching-engine
     depends_on:
       matching_postgres: { condition: service_healthy }
       redpanda: { condition: service_healthy }
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
+      interval: 5s
+      retries: 24
+      start_period: 180s
+      timeout: 8s
+      test: ["CMD", "curl", "-fsS", "http://localhost:8086/actuator/health"]
     networks: [private_net]
 
 
   # --- Consumers ---
   market-data-consumer:
-    build: { context: ./services/market-data-consumer, dockerfile: Dockerfile }
-    image: market-data-consumer:dev
+    build: { context: ./services, dockerfile: market-data-consumer/Dockerfile }
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms48m -Xmx256m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?generate a private token first}
       SERVER_PORT: 8083
       SPRING_DATASOURCE_URL: jdbc:postgresql://market_postgres:5432/marketdb
       SPRING_DATASOURCE_USERNAME: marketuser
@@ -141,7 +160,7 @@ services:
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration
 
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
-      KAFKA_TOPIC_TRADE_EXECUTED: trade.executed.v1
+      KAFKA_TOPIC_TRADE_EXECUTED: trade.settled.v2
       KAFKA_CONSUMER_GROUP: md-consumer
       
       REDIS_HOST: redis
@@ -152,13 +171,18 @@ services:
       redis: { condition: service_healthy }
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 5s
+      retries: 24
+      start_period: 180s
+      timeout: 8s
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
     networks: [private_net]
 
   transaction-processor:
-    build: { context: ./services/transaction-processor, dockerfile: Dockerfile }
-    image: tradestream-transaction-processor:dev
+    build: { context: ./services, dockerfile: transaction-processor/Dockerfile }
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms48m -Xmx256m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?generate a private token first}
       SERVER_PORT: 8084
       SPRING_DATASOURCE_URL: jdbc:postgresql://transaction_postgres:5432/transactiondb
       SPRING_DATASOURCE_USERNAME: transactionuser
@@ -167,24 +191,27 @@ services:
       SPRING_FLYWAY_ENABLED: "true"
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
-      KAFKA_TOPIC_TRADE_EXECUTED: trade.executed.v1
-      KAFKA_TOPIC_TRANSACTION_RECORDED: transaction.recorded.v1
+      KAFKA_TOPIC_TRADE_EXECUTED: trade.settled.v2
+      KAFKA_TOPIC_TRANSACTION_RECORDED: transaction.recorded.v2
       KAFKA_CONSUMER_GROUP: txproc-journal
-      ORDERS_BASE_URL: http://orders-service:8085
 
     depends_on:
       transaction_postgres: { condition: service_healthy }
       redpanda: { condition: service_healthy }
-      orders-service: { condition: service_healthy }
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 5s
+      retries: 24
+      start_period: 180s
+      timeout: 8s
+      test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
     networks: [private_net]
   
   portfolio-service:
-    build: { context: ./services/portfolio-service, dockerfile: Dockerfile }
-    image: tradestream-portfolio-service:dev
+    build: { context: ./services, dockerfile: portfolio-service/Dockerfile }
     environment:
+      JAVA_TOOL_OPTIONS: "-Xms48m -Xmx256m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?generate a private token first}
       SERVER_PORT: 8087
       SPRING_DATASOURCE_URL: jdbc:postgresql://portfolio_postgres:5432/portfoliodb
       SPRING_DATASOURCE_USERNAME: portfoliouser
@@ -193,10 +220,9 @@ services:
       SPRING_FLYWAY_ENABLED: "true"
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
-      KAFKA_TOPIC_TRADE_EXECUTED: trade.executed.v1
-      KAFKA_TOPIC_TRANSACTION_RECORDED: transaction.recorded.v1
+      KAFKA_TOPIC_TRADE_EXECUTED: trade.settled.v2
+      KAFKA_TOPIC_TRANSACTION_RECORDED: transaction.recorded.v2
       KAFKA_CONSUMER_GROUP: portfolio-svc
-      ORDERS_BASE_URL: http://orders-service:8085
       SPRING_CACHE_TYPE: redis
       REDIS_HOST: redis
       REDIS_PORT: 6379
@@ -204,17 +230,19 @@ services:
     depends_on:
       portfolio_postgres: { condition: service_healthy }
       redpanda: { condition: service_healthy }
-      orders-service: { condition: service_healthy }
-      # redis: { condition: service_healthy }   # uncomment if/when used
+      redis: { condition: service_healthy }
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health"]
+      interval: 5s
+      retries: 24
+      start_period: 180s
+      timeout: 8s
+      test: ["CMD", "curl", "-fsS", "http://localhost:8087/actuator/health"]
     networks: [private_net]
 
   # --- Datastores ---
   postgres:
     image: postgres:15.8-alpine
-    container_name: tradestream_postgres
     environment:
       POSTGRES_DB: authdb
       POSTGRES_USER: authuser
@@ -222,12 +250,13 @@ services:
     volumes: [postgres_data:/var/lib/postgresql/data]
     restart: unless-stopped
     healthcheck:
+      interval: 5s
+      retries: 24
       test: ["CMD-SHELL", "pg_isready -U authuser -d authdb"]
     networks: [private_net]
 
   orders_postgres:
     image: postgres:15.8-alpine
-    container_name: orders_postgres
     environment:
       POSTGRES_DB: ordersdb
       POSTGRES_USER: ordersuser
@@ -235,12 +264,13 @@ services:
     volumes: [orders_postgres_data:/var/lib/postgresql/data]
     restart: unless-stopped
     healthcheck:
+      interval: 5s
+      retries: 24
       test: ["CMD-SHELL", "pg_isready -U ordersuser -d ordersdb"]
     networks: [private_net]
 
   market_postgres:
     image: postgres:15.8-alpine
-    container_name: market_postgres
     environment:
       POSTGRES_DB: marketdb
       POSTGRES_USER: marketuser
@@ -248,12 +278,13 @@ services:
     volumes: [market_postgres_data:/var/lib/postgresql/data]
     restart: unless-stopped
     healthcheck:
+      interval: 5s
+      retries: 24
       test: ["CMD-SHELL", "pg_isready -U marketuser -d marketdb"]
     networks: [private_net]
 
   transaction_postgres:
     image: postgres:15.8-alpine
-    container_name: transaction_postgres
     environment:
       POSTGRES_DB: transactiondb
       POSTGRES_USER: transactionuser
@@ -261,12 +292,13 @@ services:
     volumes: [transaction_postgres_data:/var/lib/postgresql/data]
     restart: unless-stopped
     healthcheck:
+      interval: 5s
+      retries: 24
       test: ["CMD-SHELL", "pg_isready -U transactionuser -d transactiondb"]
     networks: [private_net]
   
   matching_postgres:
     image: postgres:15.8-alpine
-    container_name: matching_postgres
     environment:
       POSTGRES_DB: matchingdb
       POSTGRES_USER: matchinguser
@@ -274,12 +306,13 @@ services:
     volumes: [matching_postgres_data:/var/lib/postgresql/data]
     restart: unless-stopped
     healthcheck:
+      interval: 5s
+      retries: 24
       test: ["CMD-SHELL", "pg_isready -U matchinguser -d matchingdb"]
     networks: [private_net]
   
   portfolio_postgres:
     image: postgres:15.8-alpine
-    container_name: portfolio_postgres
     environment:
       POSTGRES_DB: portfoliodb
       POSTGRES_USER: portfoliouser
@@ -287,6 +320,8 @@ services:
     volumes: [portfolio_postgres_data:/var/lib/postgresql/data]
     restart: unless-stopped
     healthcheck:
+      interval: 5s
+      retries: 24
       test: ["CMD-SHELL", "pg_isready -U portfoliouser -d portfoliodb"]
     networks: [private_net]
 
@@ -294,15 +329,17 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: tradestream_redis
     restart: unless-stopped
     healthcheck:
+      interval: 5s
+      retries: 24
       test: ["CMD", "redis-cli", "ping"]
     networks: [private_net]
 
   # --- Kafka-compatible broker (internal only) ---
   redpanda:
-    image: redpandadata/redpanda:latest
+    volumes: [broker_data:/var/lib/redpanda/data]
+    image: redpandadata/redpanda@sha256:ba4172f2ca0b196344b96a41e0ce557ddd3fab46523b0724df313ab87886ecdd
     command:
       - redpanda
       - start
@@ -324,6 +361,7 @@ services:
     networks: [private_net]
 
 volumes:
+  broker_data:
   postgres_data:
   orders_postgres_data:
   market_postgres_data:
