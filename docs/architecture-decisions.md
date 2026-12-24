@@ -1,3 +1,5 @@
+> Historical design and v1 notes. For the current simulation, use the [v2 quickstart](../README.md) and its linked API, event contracts and runbook. Old commands and topic names below are superseded.
+
 # Architecture Decisions (Current State)
 
 Last reviewed against code/config on 2026-03-17.

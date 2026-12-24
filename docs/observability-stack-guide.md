@@ -1,3 +1,5 @@
+> Historical design and v1 notes. For the current simulation, use the [v2 quickstart](../README.md) and its linked API, event contracts and runbook. Old commands and topic names below are superseded.
+
 # Observability Stack Guide
 
 This document captures the full observability plan for TradeStream: what it involves, the assumed knowledge, implementation steps, and what the final product should look like.
