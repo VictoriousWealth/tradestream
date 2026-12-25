@@ -1,0 +1,1 @@
+{"scope":"Original MatchingService and OrderBook; mocked repository and publisher","ticker":"DEMO","quantity":10,"limit":150.50,"fills":[{"quantity":4,"price":149.75},{"quantity":6,"price":150.00}],"remainingAskQuantity":3,"priceTimePriorityVerified":true}

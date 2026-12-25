@@ -1,8 +1,6 @@
-> Historical design and v1 notes. For the current simulation, use the [v2 quickstart](../README.md) and its linked API, event contracts and runbook. Old commands and topic names below are superseded.
-
 # Observability Stack Guide
 
-This document captures the full observability plan for TradeStream: what it involves, the assumed knowledge, implementation steps, and what the final product should look like.
+**Proposal, not an installed stack.** Start with the [v2 runbook](operational-runbook.md) for the current health checks, logs and consumer groups. A first dashboard should separate HTTP acceptance latency from time to fill and time to journal. Track the oldest outbox row and lag for all six consumer groups. Never use user IDs or order IDs as metric labels.
 
 ## Scope
 

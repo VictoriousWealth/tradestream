@@ -1,71 +1,84 @@
-# TradeStream — Distributed Trading Platform
+# TradeStream v2
 
-> Event-driven trading system with Spring/Java microservices, Kafka/Redpanda, PostgreSQL, Redis, and Docker. This root README is the entry for recruiters and engineers: what’s here **today**, how to run it, and where to look next.
+TradeStream is a local paper trading simulator with a browser API terminal. Place a limit order, see the cash or shares it reserves, match it from a second account and follow the fill into the journal, portfolio and price candles. No brokerage connection or real money.
 
-<p align="center">
-  <a href="https://github.com/VictoriousWealth/tradestream">
-    <img src="https://img.shields.io/github/repo-size/VictoriousWealth/tradestream" alt="Repo Size">
-  </a>
-  <a href="https://github.com/VictoriousWealth/tradestream/actions/workflows/ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/VictoriousWealth/tradestream/ci.yml?branch=main" alt="CI Status">
-  </a>
-  <a href="https://github.com/VictoriousWealth/tradestream/issues">
-    <img src="https://img.shields.io/github/issues/VictoriousWealth/tradestream" alt="Open Issues">
-  </a>
-  <a href="https://github.com/VictoriousWealth/tradestream/pulls">
-    <img src="https://img.shields.io/github/issues-pr/VictoriousWealth/tradestream" alt="Pull Requests">
-  </a>
-  <a href="LICENSE">
-    <img src="https://img.shields.io/badge/LICENSE-CC%20BY--NC%204.0-blue.svg" alt="License">
-  </a>
-  <a href="https://github.com/VictoriousWealth/tradestream/commits/main">
-    <img src="https://img.shields.io/github/last-commit/VictoriousWealth/tradestream" alt="Last Commit">
-  </a>
-</p>
+[Run locally](#run-locally) | [Terminal guide](docs/terminal.md) | [API reference](docs/api-design.md) | [All documentation](docs/README.md) | [CI](https://github.com/VictoriousWealth/tradestream/actions/workflows/ci.yml)
 
----
+## Run locally
 
-## Local paper trading
-
-TradeStream simulates a long-only USD market. No broker connection or real funds.
-The gateway serves the API terminal and API on localhost. Users start with $10,000 and ten shares each of AAPL, AMZN, GOOG, MSFT, NVDA and TSLA at a $100 cost basis.
-
-### Start
-
-Use Bash, Docker Compose v2 with BuildKit, OpenSSL and Node 20+. The images build the Java 21 gateway and seven Java 17 services from source. Run from this directory:
+Install Docker with Compose v2 and BuildKit, Bash, OpenSSL and curl. Use Node 22+ for tests and demo liquidity. The images build the Java 21 gateway and seven Java 17 services from source. A local JDK is not required for the normal startup path.
 
 ```bash
+git clone https://github.com/VictoriousWealth/tradestream.git
+cd tradestream
 bash scripts/start.sh
 curl -fsS http://127.0.0.1:18080/actuator/health
 ```
 
-Open http://127.0.0.1:18080/ for the [API terminal](docs/api-design.md#browser-terminal). Type `examples` for a workflow, `routes` for service endpoints or `help` for syntax. Register or sign in at the prompt.
+Open **[http://127.0.0.1:18080/](http://127.0.0.1:18080/)** after startup. The browser terminal is the only UI. It sends real HTTP requests to the local gateway, not shell commands to your computer. Type one line at a time:
 
-The book starts empty. Open a second session in a private window or run `node scripts/liquidity.mjs 180` to post five shares per side at $99/$101 per symbol for three minutes. Try an AAPL buy at $101. Check the result with `GET /api/orders/$ORDER_ID`.
-
-The helper generates local keys in ignored secrets/ and selects an isolated tradestream-v2 project. Do not reuse v1 databases or Kafka volumes. For a second stack, set both COMPOSE_PROJECT_NAME and GATEWAY_PORT. Stop with `bash scripts/stack.sh down` (volumes retained).
-
-### How a trade completes
-
-1. Gateway validates a live PS256 access session. Orders reserves cash or shares, stores an order and queues its command in one transaction.
-2. Matching consumes commands by ticker and loads committed liquidity, excluding the aggressor. It matches at resting prices and queues fills or final outcomes.
-3. Orders applies both legs atomically, refunds price improvement and publishes the settled trade.
-4. Transactions records both ledger entries. Portfolio consumes ledger entries and trade marks. Market Data updates OHLCV and invalidates the latest candle cache.
-
-Each service owns a PostgreSQL database except registration and authentication, which share identity storage. Redpanda carries at-least-once events. Redis handles edge throttling and latest candle reads. See [contracts](docs/event-contracts.md) and [security](docs/security-model.md).
-
-### Verify
-
-```bash
-bash scripts/unit.sh                  # JDK 17 on host
-node scripts/verify.mjs              # isolated, empty books; no demo trader
-node scripts/recovery.mjs            # restarts matching and replays test records
+```text
+register demo_buyer
+login demo_buyer
+GET /api/orders/balances
+expect 200
+routes
 ```
 
-See [testing](docs/test-strategy.md), [operations](docs/operational-runbook.md), [API](docs/api-design.md), [limitations](docs/known-risks-and-non-goals.md) and [delivery record](docs/simulation-delivery.md). Prior reviews and benchmark captures are historical, not evidence of v2 performance.
+Choose an unused name and use the masked prompts for a synthetic password. New accounts start with $10,000 and ten shares each of AAPL, AMZN, GOOG, MSFT, NVDA and TSLA at a $100 reference cost. The book starts empty. [Cross two orders](docs/terminal.md#match-two-orders) or run `node scripts/liquidity.mjs 180` in another system shell for three minutes of simulated quotes.
+
+Stop with `bash scripts/stack.sh down` to retain named volumes. The helper creates local keys in ignored `secrets/`. Never share those files or raw Compose output.
+
+**Upgrading from v1?** Use a new checkout and the default `tradestream-v2` project. Do not attach v1 databases, keys or broker volumes. There is no automatic conversion of old balances or orders. [Archived v1 documentation](https://github.com/VictoriousWealth/tradestream/tree/64c32d49e61975285631e64e214ec1d9f48794ac) remains available.
+
+## Follow a trade
+
+```mermaid
+flowchart LR
+    Terminal --> Gateway
+    Gateway --> Identity[Registration and Auth]
+    Gateway --> Orders
+    Orders -->|order.commands.v2| Matching
+    Matching -->|execution.result.v2| Orders
+    Orders -->|trade.settled.v2| Journal[Transactions]
+    Orders -->|trade.settled.v2| Market[Market Data]
+    Orders -->|trade.settled.v2| Marks[Portfolio marks]
+    Journal -->|transaction.recorded.v2| Positions[Portfolio positions]
+```
+
+**Acceptance is not execution.** A 202 response means Orders accepted the command. Matching selects eligible counterparties by price and time. Orders then settles both legs in one database transaction. Reports update asynchronously, so a candle can change before a position does. Check order state and balances first.
+
+## Service map
+
+| Service | Internal port | Responsibility |
+| --- | ---: | --- |
+| [API Gateway](api-gateway/README.md) | 8080 | Serves the terminal, validates sessions and routes requests. |
+| [Registration](services/user-registration-service/README.md) | 8081 | Creates identities and owns the shared schema. |
+| [Authentication](services/authentication-service/README.md) | 8082 | Signs tokens and maintains revocable sessions. |
+| [Orders](services/orders-service/README.md) | 8085 | Reserves balances and settles both legs of each trade. |
+| [Matching Engine](services/matching-engine/README.md) | 8086 | Matches by price and time and reports depth. |
+| [Transaction Processor](services/transaction-processor/README.md) | 8084 | Journals settled fills for both participants. |
+| [Portfolio](services/portfolio-service/README.md) | 8087 | Projects holdings, cost, market value and profit or loss. |
+| [Market Data](services/market-data-consumer/README.md) | 8083 | Builds OHLCV candles from settled trades. |
+
+The startup helper publishes only the gateway, on loopback port 18080. PostgreSQL stores application state. Registration and Auth share identity storage. Redpanda carries Kafka-compatible events; Redis throttles identity requests and caches recent candles.
+
+## Verification
+
+Run `node --test scripts/terminal.test.mjs` without a stack. The [test strategy](docs/test-strategy.md) explains service checks, an isolated API suite, restart and replay tests, and browser verification. Avoid running recovery tests against an active demo.
+
+[Architecture decisions](docs/architecture-decisions.md) | [Security](docs/security-model.md) | [Known limits](docs/known-risks-and-non-goals.md) | [Case study](CVREADME.md)
+
+## Original matching demo
+
+[![Watch the 55-second TradeStream demo](docs/videos/desktop.jpg)](docs/videos/desktop.mp4)
+
+[Watch / download MP4](docs/videos/desktop.mp4) · [Portfolio player](https://nick-efe-oni.dev/projects/tradestream.html#demo) · [Visual description and verification scope](docs/videos/README.md)
+
+The 55-second demo follows a ten-unit buy through two price levels. A focused test exercised the original matching code with mocked storage and publishing. The downstream screens illustrate the event contracts; they are not a recording of the deployed stack.
+
+This video predates the v2 terminal and settlement protocol.
 
 ## License
 
-This project is licensed under **CC BY-NC 4.0**. See [`LICENSE`](LICENSE).
-
----
+[Creative Commons BY-NC 4.0](LICENSE).

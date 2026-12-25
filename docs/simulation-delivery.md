@@ -1,5 +1,9 @@
 # Simulation delivery record
 
+## V2 publication
+
+The release combines the terminal-only application with the [previous main branch](https://github.com/VictoriousWealth/tradestream/tree/64c32d49e61975285631e64e214ec1d9f48794ac). The demo and historic review are preserved as v1 evidence. Use the [current setup](../README.md) and [test procedure](test-strategy.md), not intermediate instructions below. The chronological notes include superseded interfaces, failed checks and local-only builds.
+
 ## Terminal-only interface
 
 Removed the visual desk, its assets, navigation and public gateway exceptions.
@@ -131,6 +135,6 @@ Browser preflight: 390px mobile viewport showed a $100 cash hold and full releas
 4. Persistence and public suite passed. Before stopping all 16 isolated containers, 62 orders, 39 total filled shares across both legs, 190 units of each ticker, $190,000 USD, zero reserved and empty Orders outbox.
  All totals matched exactly on restart, before any new traffic. All 16 containers returned healthy. The fourth public suite passed. Benchmark smoke completed 6/6 writes and 8/8 reads at concurrency two; this small sample is not a performance claim. Five-second demo posted and withdrew quotes. After these additional trades there were 91 orders, 62 canceled, seven rejected, 22 filled, zero active, zero reserved, empty Orders outbox, 240 shares per symbol and $240,000 across 24 funded users. An additional fresh TSLA DAY test backdated its own Orders timestamp by one day in the isolated database. The scheduler expired it, removed the quote and released inventory.
 
-## Handoff
+## Historical local handoff
 
 Local feature branch only. The verified stack used source-built JVM images, the final gateway image and the seven tested local bootJars via compose.local-jars.yml. Use LOCAL_JARS=1 bash scripts/start.sh for those files or bash scripts/start.sh for normal from-source deployment. Do not run demo and acceptance concurrently. The four rounds cover the local simulation, not a production deployment, remote CI run, v1 migration or proof of absence of every defect. See known-risks-and-non-goals.md. Historical performance captures and roadmap items are not acceptance evidence.

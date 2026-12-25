@@ -1,45 +1,31 @@
-> Historical design and v1 notes. For the current simulation, use the [v2 quickstart](../README.md) and its linked API, event contracts and runbook. Old commands and topic names below are superseded.
-
-# Order Placement → Matching → Trade Execution
+# Order placement and matching
 
 ```mermaid
 sequenceDiagram
-    autonumber
-    actor U as User
-    participant C as Client App
-    participant G as API Gateway (JWT verify)
-    participant O as Orders Service
-    participant OBDB as Orders DB
-    participant B as Event Bus (Redpanda/Kafka)
-    participant ME as Matching Engine
-    participant BOOK as In-Memory Order Book (per ticker)
-
-    Note over U,C: User is already authenticated (JWT in Authorization header)
-
-    U->>C: Place Order (ticker, side, type, qty, price)
-    C->>G: POST /api/orders (JWT)
-    G-->>C: 401 if invalid JWT
-    G->>O: Forward request (userId propagated)
-
-    O->>O: Validate request (type/side/ticker/qty/price)
-    O->>OBDB: Insert order (status=NEW, filled=0)
-    OBDB-->>O: OK (orderId)
-    O->>B: Publish OrderPlaced {orderId,...}
-    O-->>C: 202 Accepted {orderId, status: NEW}
-
-    Note over B,ME: Async boundary
-
-    B-->>ME: OrderPlaced {orderId,...}
-    ME->>BOOK: Add to book / Try match (price-time priority)
-    alt Crosses spread / Match found
-        ME->>ME: Generate fills (may be partial/multiple)
-        loop For each fill
-            ME->>B: Publish TradeExecuted {tradeId, orderId, price, qty, side, ts}
-        end
-        ME->>BOOK: Update resting quantities / remove filled
-    else No match yet
-        ME->>BOOK: Rest order stays on book
+    participant C as Terminal
+    participant G as Gateway
+    participant O as Orders
+    participant B as Redpanda
+    participant M as Matching
+    C->>G: POST /api/orders
+    G->>G: Verify access and live session
+    G->>O: Forward authenticated identity
+    O->>O: Reserve assets, save order and queue PLACE
+    O-->>G: 202 with order ID
+    G-->>C: Accepted
+    O->>B: order.commands.v2
+    B-->>M: PLACE keyed by ticker
+    M->>M: Load eligible counterparties and check policy
+    alt Available crossing liquidity
+        M->>M: Update resting orders and queue fills
+        M->>B: execution.result.v2
+    else Eligible resting limit
+        M->>M: Persist remaining quantity
+    else Unfillable FOK or immediate remainder
+        M->>B: REJECTED or CANCELED result
     end
 ```
 
----
+This is a logical flow. The outbox relay runs independently of the HTTP response. A partial fill can also leave a resting limit or trigger a cancellation for the remainder. CANCEL and EXPIRE follow the same ticker stream. Only Orders releases the remaining hold after the outcome.
+
+[Next: settlement](trade-execution-market-data-&-portfolio-updates-+-order-status-diagram.md) | [Try it](terminal.md)

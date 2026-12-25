@@ -1,6 +1,6 @@
 # TradeStream Codebase Review (General Tech Interview Lens)
 
-Last updated: 2026-03-16
+> Historical v1 review, 2026-03-16. These observations and examples predate v2. For current behavior see the [architecture](docs/architecture-decisions.md), [terminal](docs/terminal.md) and [verification record](docs/simulation-delivery.md).
 
 ## Scope and method
 
