@@ -1,10 +1,8 @@
-# Operational Runbook (Current Local Runtime)
+# Local runbook: v1
 
-Last reviewed against code/config on 2026-05-10.
+Follow the [startup instructions](../README.md#run-locally) from the repository root. A missing gateway JAR requires the Maven build before Compose. Preserve volumes and keys during routine troubleshooting. Keep logs private.
 
-This runbook is written for the repo’s current operating model: local Docker Compose with Redpanda, Postgres, Redis, and the seven application services.
-
----
+[Documentation index](README.md) | [Separate v2 development build](terminal-preview.md)
 
 ## 1) Runtime topology you should assume
 
@@ -47,16 +45,14 @@ If only one route family is failing, check the owning downstream service next.
 Gateway:
 - `http://localhost:8080/actuator/health`
 
-Private services:
-- `http://localhost:8081/actuator/health`
-- `http://localhost:8082/actuator/health`
-- `http://localhost:8083/actuator/health`
-- `http://localhost:8084/actuator/health`
-- `http://localhost:8085/actuator/health`
-- `http://localhost:8086/actuator/health`
-- `http://localhost:8087/actuator/health`
+Only the gateway is published. Use the service's own network namespace for a private health check. For example:
 
-Useful note:
+```bash
+docker compose exec -T orders-service curl -fsS http://localhost:8085/actuator/health
+```
+
+Use the [service map](../README.md#service-map) and Compose service names for other checks.
+
 - Compose health checks already use these routes, so a container that never becomes healthy usually points to config, dependency, migration, or startup failure.
 
 ---
@@ -159,7 +155,7 @@ Likely causes:
 Check:
 - `trade.executed.v1` contents
 - `market-data-consumer` health/logs
-- query the candle endpoint directly on `8083`
+- query `/api/market-data/candles/{ticker}/latest?interval=1m` through the authenticated gateway
 
 ## Cancel issued, but later BUY still matches
 
@@ -199,7 +195,7 @@ curl -s http://localhost:8080/actuator/health
 
 Check a downstream health endpoint:
 ```bash
-curl -s http://localhost:8085/actuator/health
+docker compose exec -T orders-service curl -fsS http://localhost:8085/actuator/health
 ```
 
 Inspect a consumer group:
@@ -209,7 +205,7 @@ docker compose exec -T redpanda rpk group describe matching-engine
 
 Consume a DLT:
 ```bash
-docker compose exec -T redpanda rpk topic consume trade.executed.v1.DLT --offset beginning
+docker compose exec -T redpanda rpk topic consume trade.executed.v1.DLT --offset beginning -n 1
 ```
 
 Watch the next trade:

@@ -1,6 +1,6 @@
 # Future Enhancements (Planned)
 
-These are not implemented in the current codebase; they are candidate roadmap items.
+These are proposals for the [v1 backend](../README.md), not a list of shipped features. The separate [terminal preview](terminal-preview.md) already explores session rotation, reservations and settlement. Reconcile event contracts and migration requirements before adopting that protocol.
 
 ## Bot Market Simulation (Full Set)
 
@@ -38,7 +38,7 @@ Common guardrails (applied to all bots by default):
 * **Contract tests** in CI validate producer and consumer schemas match before deploy.
 * **Benefit**: safe evolution of event payloads across services.
 
-## Streamlit Analytics Console
+## Optional Streamlit analytics proposal
 
 * **UI inspiration:** https://trade-tapestry-view.lovable.app (screenshot reference for layout/feel).
 * Multi-tab console that mirrors a trading ops desk:

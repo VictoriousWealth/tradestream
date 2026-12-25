@@ -1,43 +1,27 @@
-# Order Placement → Matching → Trade Execution
+# V1 order placement and matching
 
 ```mermaid
 sequenceDiagram
-    autonumber
-    actor U as User
-    participant C as Client App
-    participant G as API Gateway (JWT verify)
-    participant O as Orders Service
-    participant OBDB as Orders DB
-    participant B as Event Bus (Redpanda/Kafka)
-    participant ME as Matching Engine
-    participant BOOK as In-Memory Order Book (per ticker)
-
-    Note over U,C: User is already authenticated (JWT in Authorization header)
-
-    U->>C: Place Order (ticker, side, type, qty, price)
-    C->>G: POST /api/orders (JWT)
-    G-->>C: 401 if invalid JWT
-    G->>O: Forward request (userId propagated)
-
-    O->>O: Validate request (type/side/ticker/qty/price)
-    O->>OBDB: Insert order (status=NEW, filled=0)
-    OBDB-->>O: OK (orderId)
-    O->>B: Publish OrderPlaced {orderId,...}
-    O-->>C: 202 Accepted {orderId, status: NEW}
-
-    Note over B,ME: Async boundary
-
-    B-->>ME: OrderPlaced {orderId,...}
-    ME->>BOOK: Add to book / Try match (price-time priority)
-    alt Crosses spread / Match found
-        ME->>ME: Generate fills (may be partial/multiple)
-        loop For each fill
-            ME->>B: Publish TradeExecuted {tradeId, orderId, price, qty, side, ts}
-        end
-        ME->>BOOK: Update resting quantities / remove filled
-    else No match yet
-        ME->>BOOK: Rest order stays on book
+    participant C as Client
+    participant G as Gateway
+    participant O as Orders
+    participant B as Redpanda
+    participant M as Matching
+    C->>G: POST /api/orders
+    G->>O: POST /orders
+    O->>O: Save order
+    O->>B: order.placed.v1 keyed by ticker
+    O-->>G: 202 and order ID
+    G-->>C: Accepted, not a fill
+    B-->>M: Placement
+    M->>M: Compare opposite prices and arrival times
+    alt Crossing liquidity
+        M->>B: trade.executed.v1 for each fill
+    else Eligible resting limit
+        M->>M: Persist unfilled quantity
     end
 ```
 
----
+This is a logical flow, not a guarantee of broker acknowledgement before the HTTP response. Cancellation uses a separate topic, `order.cancelled.v1`. A cancel and a crossing order can race.
+
+[Next: follow an execution](trade-execution-market-data-&-portfolio-updates-+-order-status-diagram.md) | [Try the API](api-design.md)

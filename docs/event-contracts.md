@@ -1,10 +1,8 @@
-# Event Contracts (Current Implementation)
+# Event contracts: v1
 
-Last reviewed against code/config on 2026-05-10.
+Start with the [execution diagram](trade-execution-market-data-&-portfolio-updates-+-order-status-diagram.md). The separate placement and cancellation streams do not guarantee cross-topic order. When investigating a fill, keep the trade ID and both order IDs together.
 
-This document describes the actual Kafka/Redpanda contracts currently used by TradeStream. It is not a future-state schema registry spec. Where the implementation is inconsistent, that inconsistency is called out explicitly.
-
----
+[Documentation index](README.md) | [Separate v2 development build](terminal-preview.md)
 
 ## Topic inventory
 

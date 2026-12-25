@@ -1,29 +1,10 @@
-# TradeStream — Distributed Trading Platform
+# TradeStream
 
-> Event-driven trading system with Spring/Java microservices, Kafka/Redpanda, PostgreSQL, Redis, and Docker. This root README is the entry for recruiters and engineers: what’s here **today**, how to run it, and where to look next.
+A Java and Spring Boot trading simulator. Submit a limit order through the gateway, match it against a second account, then follow the fill into a transaction journal, portfolio and price candle. All orders are fictional. There is no brokerage connection or real money.
 
-<p align="center">
-  <a href="https://github.com/VictoriousWealth/tradestream">
-    <img src="https://img.shields.io/github/repo-size/VictoriousWealth/tradestream" alt="Repo Size">
-  </a>
-  <a href="https://github.com/VictoriousWealth/tradestream/actions/workflows/ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/VictoriousWealth/tradestream/ci.yml?branch=main" alt="CI Status">
-  </a>
-  <a href="https://github.com/VictoriousWealth/tradestream/issues">
-    <img src="https://img.shields.io/github/issues/VictoriousWealth/tradestream" alt="Open Issues">
-  </a>
-  <a href="https://github.com/VictoriousWealth/tradestream/pulls">
-    <img src="https://img.shields.io/github/issues-pr/VictoriousWealth/tradestream" alt="Pull Requests">
-  </a>
-  <a href="LICENSE">
-    <img src="https://img.shields.io/badge/LICENSE-CC%20BY--NC%204.0-blue.svg" alt="License">
-  </a>
-  <a href="https://github.com/VictoriousWealth/tradestream/commits/main">
-    <img src="https://img.shields.io/github/last-commit/VictoriousWealth/tradestream" alt="Last Commit">
-  </a>
-</p>
+[Run locally](#run-locally) | [API walkthrough](docs/api-design.md) | [Documentation](docs/README.md) | [CI](https://github.com/VictoriousWealth/tradestream/actions/workflows/ci.yml)
 
----
+**Which version am I looking at?** This checkout contains the **v1 HTTP backend** on port `8080`. The [v2 terminal preview](docs/terminal-preview.md) documents a separate development build. Port `18080`, browser commands and the v2 settlement protocol are not part of this checkout.
 
 ## Video demo
 
@@ -31,307 +12,73 @@
 
 [Watch / download MP4](docs/videos/desktop.mp4) · [Portfolio player](https://nick-efe-oni.dev/projects/tradestream.html#demo) · [Visual description and verification scope](docs/videos/README.md)
 
-Follow one fictional order through price–time matching, two executions, event fan-out, transaction journals and a portfolio projection. The original matching engine was verified locally with mocked storage and publishing. Downstream views illustrate the documented contracts; this is not a recording of the full distributed stack. Educational simulation, no real money. Original instrumental music requires no attribution.
+The 55-second demo follows a ten-unit buy through two price levels. A focused test exercised the original matching code with mocked storage and publishing. The downstream screens illustrate the event contracts; they are not a recording of the deployed stack.
 
-## TL;DR
+## Run locally
 
-* **Edge security:** Spring Cloud **API Gateway** (Java 21) validates **PS256 JWT** at the perimeter, injects `X-Request-Id`, applies **Resilience4j** circuit breakers, and **Redis** IP rate limits **login**.
-* **Order → Trade pipeline:** **Orders Service** → **Matching Engine** (price–time priority) → **Transaction Processor** (immutable journal).
-* **Read models:** **Portfolio Service** projects positions & realized PnL. **Market Data Consumer** aggregates OHLCV and keeps “latest” hot in Redis.
-* **Everything is containerized**; **Flyway** manages schemas; **Actuator** provides health/metrics.
+Use a trusted development machine with Docker Compose v2, JDK 21, Maven, OpenSSL and curl. The walkthrough also uses jq. Run from the repository root. Compose publishes port 8080 on the host, so keep it off untrusted networks.
 
-> This repo is **educational/portfolio**—it simulates a trading stack; it does **not** process real money.
-
----
-
-## Case Study
-
-TradeStream is my strongest Java/Spring Boot backend and fintech systems project. I built it to model how order, trade, transaction and portfolio flows can move through separate services without becoming a single CRUD app.
-
-- Problem: build a finance-style backend where service boundaries, state ownership and event flow are visible.
-- Build: Spring Cloud Gateway handles edge concerns; auth and user services manage access; orders publish events to Redpanda/Kafka; the matching engine emits trade events; transaction and portfolio services project downstream state into PostgreSQL-backed models.
-- Evidence: the repo includes Docker Compose orchestration, GitHub Actions CI, end-to-end scripts, architecture docs, event contracts, security notes and operational runbooks.
-- Main lesson: event-driven systems need clear ownership of durable state, idempotency, retries, observability and honest boundaries between what is working locally and what would be needed for production.
-
----
-
-## What’s the current status?
-
-| Component                   | Path                                  | Status | Notes                                                                                    |
-| --------------------------- | ------------------------------------- | :----: | ---------------------------------------------------------------------------------------- |
-| **API Gateway**             | `api-gateway/`                        |    ✅   | PS256 JWT verification, Redis rate limit (login), circuit breakers, CORS, tracing header |
-| **User Registration**       | `services/user-registration-service/` |    ✅   | Internal-only `/register` gated by `X-Internal-Caller: api-gateway`, BCrypt, Postgres    |
-| **Authentication Service**  | `services/authentication-service/`    |    ✅   | `/login` issues **PS256**-signed access+refresh; `/refresh` is **internal-only**         |
-| **Orders Service**          | `services/orders-service/`            |    ✅   | REST + Kafka producer/consumer, pessimistic locks, idempotent fill tracking              |
-| **Matching Engine**         | `services/matching-engine/`           |    ✅   | Price–time priority, idempotency ledger, DLQ                                             |
-| **Transaction Processor**   | `services/transaction-processor/`     |    ✅   | Journals `trade.executed.v1` → emits `transaction.recorded.v1`, REST queries             |
-| **Portfolio Service**       | `services/portfolio-service/`         |    ✅   | Projects transactions → positions & realized PnL; pessimistic locking + ledger           |
-| **Market Data Consumer**    | `services/market-data-consumer/`      |    ✅   | Kafka→Postgres OHLCV; Redis-cached “latest” with precise eviction                        |
-| **Docs: recruiter summary** | `CVREADME.md`                         |    ✅   | Hybrid, recruiter-friendly project overview                                              |
-| **Docs: codebase review**   | `CODEBASE_REVIEW_7POINTS.md`          |    ✅   | Interview-oriented review of architecture, trade-offs, bugs, and redesign ideas          |
-| **Docs: observability**     | `docs/observability-stack-guide.md`   |    ✅   | Metrics/logs/tracing/alerting implementation plan and readiness checklist                 |
-| **Docs: future work**       | `docs/future-enhancements.md`         |    ✅   | Prioritized roadmap for analytics, simulation bots, schema contracts, observability, infra |
-| **CI (GitHub Actions)**     | `.github/workflows/ci.yml`            |    ✅   | Docker Compose E2E checks for core flows                                                 |
-| **Roadmap delivery**        | —                                     |   🔜   | Next work is documented, but not implemented: observability stack, analytics console, contracts, bot simulation, infra hardening |
-| **RabbitMQ option**         | —                                     |    ❌   | **Not used**—message bus is **Kafka/Redpanda only**                                      |
-| **JWE (encrypted JWTs)**    | —                                     |    ❌   | **Not used**—project uses **signed JWT (PS256)** only                                    |
-
-Legend: ✅ present & working (dev), 🔜 planned, ❌ not applicable.
-
----
-
-## Architecture at a glance
-
-```
-Clients
-  │
-  ▼
-API Gateway (8080)  — PS256 JWT, Circuit Breakers, Redis Rate Limit (login), X-Request-Id
-  │
-  ├─ /api/users/register  → user-registration-service (8081) [internal header required]
-  ├─ /api/auth/*          → authentication-service (8082)    [/login public, /refresh internal-only]
-  ├─ /api/orders/*        → orders-service (8085)
-  ├─ /api/transactions/*  → transaction-processor (8084)
-  ├─ /api/portfolio/*     → portfolio-service (8087)
-  └─ /api/market-data/*   → market-data-consumer (8083)
-
-Kafka/Redpanda (9092)
-  ├─ order.placed.v1 → Matching Engine (8086) → trade.executed.v1
-  └─ trade.executed.v1 → Transaction Processor → transaction.recorded.v1 → Portfolio Service
-```
-
----
-
-## Tech stack (actual)
-
-* **Language/Frameworks:** Java 17/21, Spring Boot 3, Spring Cloud Gateway, Project Reactor
-* **Messaging:** Kafka-compatible **Redpanda**
-* **Datastores:** PostgreSQL (per service, **Flyway** migrations), **Redis** (rate limit + market latest)
-* **Resilience/Obs:** Resilience4j circuit breakers, Spring **Actuator**
-* **Packaging:** Docker & **Docker Compose** (local dev)
-* **Auth:** **JWT (PS256)** at the gateway; private key in Auth service; public key at Gateway
-* **CI/CD/Cloud:** GitHub Actions (E2E via Docker Compose); deployment/orchestration beyond local Compose is roadmap work, not in-repo
-
----
-
-## Documentation map
-
-Start here depending on what you need:
-
-* `README.md` — current implementation overview and local runbook
-* `CVREADME.md` — recruiter-facing summary
-* `CODEBASE_REVIEW_7POINTS.md` — architecture/trade-off/bug/redesign review for interview prep
-* `docs/tradestream-prd.md` — project requirements and architecture rationale
-* `docs/api-design.md` — gateway routes and service API behavior
-* `docs/future-enhancements.md` — concrete roadmap for simulation bots, analytics UI, schema governance, observability, and platform hardening
-* `docs/observability-stack-guide.md` — implementation guide for metrics, logs, traces, lag dashboards, and alerting
-* `docs/known-risks-and-non-goals.md` — explicit current limitations, deferred scope, and implementation risks confirmed in code
-* `docs/event-contracts.md` — topic-by-topic Kafka contract details, idempotency behavior, and contract gaps
-* `docs/security-model.md` — current auth, trust boundaries, token model, and known security gaps
-* `docs/test-strategy.md` — what the current scripts and CI actually validate, plus drift and coverage gaps
-* `docs/operational-runbook.md` — local runtime troubleshooting guide for gateway, Kafka, Redis, and downstream services
-* `docs/architecture-decisions.md` — concrete architecture choices visible in the repo and their consequences
-* `docs/order-placement-matching-trade-execution-diagram.md` — order placement to trade execution flow
-* `docs/trade-execution-market-data-&-portfolio-updates-+-order-status-diagram.md` — downstream projection/update flow
-
----
-
-## Run it locally
-
-### Prereqs
-
-* Docker & Docker Compose
-* `openssl` (for JWT keypair)
-* `jq` (nice to have)
-* (optional) `kcat` for Kafka testing
-
-### 1) Generate PS256 keys
+On a **fresh checkout**, create the local signing keys once. If either file already exists, check the pair before proceeding. Do not overwrite keys or commit them.
 
 ```bash
 mkdir -p secrets
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out secrets/jwt_private.pem
-openssl rsa -in secrets/jwt_private.pem -pubout -out secrets/jwt_public.pem
+if [ ! -e secrets/jwt_private.pem ] && [ ! -e secrets/jwt_public.pem ]; then
+  (umask 077
+   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out secrets/jwt_private.pem &&
+   openssl pkey -in secrets/jwt_private.pem -pubout -out secrets/jwt_public.pem)
+fi
 ```
 
-### 2) Bring everything up
+If only one key is present, stop and recover the matching key before building. The gateway Dockerfile copies a JAR, so build it **before** Compose. The other service images build with Gradle.
 
 ```bash
+mvn -B package -f api-gateway/pom.xml
 docker compose up -d --build
+docker compose ps -a
+curl -fsS http://127.0.0.1:8080/actuator/health
 ```
 
-### 3) Health check
+Wait for healthy services. The gateway should report `UP`. That does not prove the event pipeline is caught up. [Register two accounts and cross a pair of orders](docs/api-design.md) to check the flow. For startup failures, see the [runbook](docs/operational-runbook.md). Stop with `docker compose down` to retain named volumes.
 
-```bash
-curl -s http://localhost:8080/actuator/health
-# {"status":"UP"}
+## Case study
+
+**Why not one database transaction?** An order can be accepted before a counterparty exists. Matching has to respect price and time, while a portfolio query needs a per-account view and a candle query needs a per-symbol view. TradeStream gives each part its own job and connects them through Redpanda's Kafka API.
+
+```mermaid
+flowchart LR
+    Client --> Gateway
+    Gateway --> Identity[Registration and Auth]
+    Gateway --> Orders
+    Orders -->|placement or cancellation| Matching
+    Matching -->|execution| Orders
+    Matching -->|execution| Journal[Transactions]
+    Matching -->|execution| Candles[Market Data]
+    Journal -->|ledger rows| Portfolio
 ```
 
----
+**What to observe:** a `202` means Orders accepted the request, not that Matching filled it. Candles and transactions consume the same execution independently. A new candle can appear before a portfolio updates. The [event contracts](docs/event-contracts.md) describe keys and consumers; the [risk register](docs/known-risks-and-non-goals.md) explains the remaining failure windows.
 
-## Quickstart (Gateway-first)
+## Service map
 
-### Register → Login
+| Service | Compose port | Responsibility |
+| --- | ---: | --- |
+| [API Gateway](api-gateway/README.md) | 8080 | Routes HTTP, checks JWTs and throttles login. |
+| [Registration](services/user-registration-service/README.md) | 8081 | Creates accounts in the shared identity database. |
+| [Authentication](services/authentication-service/README.md) | 8082 | Verifies credentials and signs access and refresh tokens. |
+| [Orders](services/orders-service/README.md) | 8085 | Stores orders, publishes placement and cancellation, and applies fills. |
+| [Matching Engine](services/matching-engine/README.md) | 8086 | Matches crossing orders by price and arrival time. |
+| [Transaction Processor](services/transaction-processor/README.md) | 8084 | Journals both sides of a trade and publishes ledger events. |
+| [Portfolio](services/portfolio-service/README.md) | 8087 | Projects positions, average cost and realized profit or loss. |
+| [Market Data](services/market-data-consumer/README.md) | 8083 | Aggregates trades into OHLCV candles and caches the latest read. |
 
-```bash
-export DEMO_PASSWORD='<set-a-local-dev-password>'
+Only the gateway port is published. PostgreSQL stores application state, Redis supports login throttling and candle reads, and Redpanda carries events. Authentication and registration share the identity database.
 
-curl -sS -X POST http://localhost:8080/api/users/register \
-  -H 'Content-Type: application/json' \
-  -d "{\"username\":\"alice\",\"password\":\"$DEMO_PASSWORD\"}"
+## Verification
 
-ACCESS=$(curl -sS -X POST http://localhost:8080/api/auth/login \
-  -H 'Content-Type: application/json' \
-  -d "{\"username\":\"alice\",\"password\":\"$DEMO_PASSWORD\"}" | jq -r .access_token)
-echo "ACCESS=$ACCESS"
-```
+[GitHub Actions](.github/workflows/ci.yml) builds the stack and runs portfolio, pipeline, cancellation and scenario scripts. Read the [test strategy](docs/test-strategy.md) before running them: some tests inject events or restart services. Historical benchmark captures are not current throughput guarantees.
 
-### Place an order
-
-```bash
-curl -sS -X POST http://localhost:8080/api/orders \
-  -H "Authorization: Bearer $ACCESS" -H 'Content-Type: application/json' \
-  -d '{"userId":"<uuid>","ticker":"AAPL","side":"BUY","type":"LIMIT","timeInForce":"GTC","quantity":10,"price":150.5}' | jq .
-```
-
-### Portfolio & Market Data
-
-```bash
-curl -sS -H "Authorization: Bearer $ACCESS" \
-  http://localhost:8080/api/portfolio/<uuid>/positions | jq .
-
-curl -sS -H "Authorization: Bearer $ACCESS" \
-  "http://localhost:8080/api/market-data/candles/AAPL/latest?interval=1m" | jq .
-```
-
-> Handy scripts live at repo root: `e2e_trade_pipeline_test.sh`, `e2e_portfolio_service.sh`, `gateway_smoke.sh`.
-
----
-
-## CI and operational readiness
-
-GitHub Actions currently validates the stack using Docker Compose end-to-end checks:
-
-* generates temporary JWT test keys for CI
-* sets up JDK 21
-* builds the API Gateway jar
-* builds and starts the Compose stack
-* waits for core services to become healthy before testing
-* runs portfolio, trade pipeline, cancel flow, and scenario scripts
-
-Primary workflow:
-
-* `.github/workflows/ci.yml`
-
-Operationally relevant docs:
-
-* `docs/observability-stack-guide.md`
-* `gateway_smoke.sh`
-* `e2e_trade_pipeline_test.sh`
-* `e2e_portfolio_service.sh`
-* `e2e_scenarios.sh`
-
----
-
-## Future work (documented, not implemented)
-
-The next tranche of work is already scoped in `docs/future-enhancements.md` and `docs/observability-stack-guide.md`. The most concrete items are:
-
-* **Observability implementation:** Prometheus/Grafana, Loki, Jaeger/OpenTelemetry, lag dashboards, DLT alerting.
-* **Schema governance:** Confluent Schema Registry and CI contract tests for `order.placed.v1`, `trade.executed.v1`, and `transaction.recorded.v1`.
-* **Analytics console:** Streamlit + Plotly ops dashboard for PnL, market data, bot activity, order flow, and risk.
-* **Bot market simulation:** retail, market-maker, institutional, hedge, HFT, and portfolio bots to stress the event pipeline with richer market behavior.
-* **Platform hardening:** stronger service-to-service auth, refresh-token rotation/revocation, per-user gateway limits, and eventual cloud/IaC work.
-
-This keeps the README honest about what exists today while making the intended direction explicit for reviewers.
-
----
-
-## Gateway routes (reality-checked)
-
-| Area         | Route                                            | Auth | Rewrites to…                                 |
-| ------------ | ------------------------------------------------ | :--: | -------------------------------------------- |
-| Auth         | `POST /api/auth/login`                           |  No  | `/login` → authentication-service (8082)     |
-| Auth         | `POST /api/auth/refresh`                         |  No  | `/refresh` (internal-only header enforced)   |
-| Users        | `POST /api/users/register`                       |  No  | `/register` → user-registration (8081)       |
-| Orders       | `POST /api/orders`                               |  Yes | `/orders` → orders-service (8085)            |
-| Orders       | `GET /api/orders/{id}`                           |  Yes | `/orders/{id}`                               |
-| Orders       | `POST /api/orders/{id}/cancel`                   |  Yes | `/orders/{id}/cancel`                        |
-| Transactions | `GET /api/transactions/**`                       |  Yes | (no rewrite) → transaction-processor (8084)  |
-| Portfolio    | `GET /api/portfolio/{userId}/positions[...]`     |  Yes | `/portfolio/...` → portfolio-service (8087)  |
-| Market Data  | `GET /api/market-data/candles/{ticker}[/latest]` |  Yes | `/candles/...` → market-data-consumer (8083) |
-| Ops          | `GET /actuator/health`, `GET /actuator/info`     |  No  | Gateway itself                               |
-| Ops          | `GET /actuator/gateway/**`, `GET /actuator/metrics` | Yes | Gateway itself                            |
-
-* **Login is IP rate-limited via Redis** (token-bucket).
-* **Only `/actuator/health` and `/actuator/info` are public**; other actuator routes still require JWT.
-* **Circuit breakers** return predictable JSON fallbacks.
-* **`X-Request-Id`** injected if missing; cookies stripped.
-
----
-
-## Security model (current)
-
-* **JWT at edge:** Gateway is a **resource server** validating **PS256** signatures with the public key.
-* **Internal caller gates:**
-
-  * `authentication-service` `/refresh` requires `X-Internal-Caller: api-gateway`.
-  * `user-registration-service` `/register` requires the same header (added by the Gateway).
-* **No JWE** (encryption) — **signed** JWTs only.
-* **Rate limiting:** Redis-backed rate limit on login endpoints.
-* **CORS:** permissive in dev; tighten in prod (config in Gateway).
-
----
-
-## Troubleshooting (real problems you’ll see)
-
-| Symptom                          | Likely cause                           | Fix                                             |
-| -------------------------------- | -------------------------------------- | ----------------------------------------------- |
-| `401` at gateway                 | Missing/expired/invalid JWT (PS256)    | Re-login; verify public key mount               |
-| `429` on `/api/auth/login`       | Rate limit tripped                     | Back off; expected behavior                     |
-| Gateway degraded JSON (`503`)    | Circuit breaker open on downstream     | Check downstream `/actuator/health`             |
-| Orders don’t execute             | Matching Engine or Kafka not consuming | Inspect topics/consumer logs                    |
-| Duplicate fills / position drift | Ledger/migration missing               | Ensure Flyway applied; check unique constraints |
-| Stale market “latest”            | Quiet feed; TTL not expired            | Next trade will evict → fresh read              |
-| `/register` returns `403`        | Missing internal-caller header         | Ensure Gateway injects `X-Internal-Caller`      |
-
----
-
-## Repo layout (trimmed)
-
-```
-.
-├── api-gateway/
-├── services/
-│   ├── authentication-service/
-│   ├── user-registration-service/
-│   ├── orders-service/
-│   ├── matching-engine/
-│   ├── transaction-processor/
-│   ├── portfolio-service/
-│   └── market-data-consumer/
-├── docs/
-├── docker-compose.yml
-├── secrets/                       # jwt_private.pem / jwt_public.pem
-├── CVREADME.md                    # recruiter-facing overview
-├── CODEBASE_REVIEW_7POINTS.md     # architecture/trade-off/bug review
-├── e2e_*.sh / gateway_smoke.sh
-└── bench_out/
-```
-
-**Per-service READMEs (sources of truth):**
-
-* `api-gateway/README.md`
-* `services/authentication-service/README.md`
-* `services/user-registration-service/README.md`
-* `services/orders-service/README.md`
-* `services/matching-engine/README.md`
-* `services/transaction-processor/README.md`
-* `services/market-data-consumer/README.md`
-
----
+[Project summary](CVREADME.md) | [Architecture decisions](docs/architecture-decisions.md) | [Security model](docs/security-model.md) | [All guides](docs/README.md)
 
 ## License
 
-This project is licensed under **CC BY-NC 4.0**. See [`LICENSE`](LICENSE).
-
----
+[Creative Commons BY-NC 4.0](LICENSE).

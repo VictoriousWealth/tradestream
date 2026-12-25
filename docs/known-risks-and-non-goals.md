@@ -1,10 +1,8 @@
-# Known Risks and Non-Goals (Current Codebase)
+# Known risks and non-goals: v1
 
-Last reviewed against code/config on 2026-05-10.
+Use synthetic accounts on a trusted development machine only. V1 does not guarantee account ownership enforcement or atomic database and broker writes. See [security](security-model.md) and [event contracts](event-contracts.md) before interpreting results.
 
-This document is intentionally narrow: it only lists risks and non-goals that are directly visible in the current implementation. If something is not confirmed in code, it is omitted rather than guessed.
-
----
+[Documentation index](README.md) | [Separate v2 development build](terminal-preview.md)
 
 ## 1) Security and identity risks
 

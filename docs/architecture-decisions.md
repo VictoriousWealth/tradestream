@@ -1,10 +1,8 @@
-# Architecture Decisions (Current State)
+# Architecture decisions: v1
 
-Last reviewed against code/config on 2026-05-10.
+The [service map](../README.md#service-map) lists ownership and ports. For a concrete example, follow the [placement diagram](order-placement-matching-trade-execution-diagram.md) and [execution diagram](trade-execution-market-data-&-portfolio-updates-+-order-status-diagram.md).
 
-This is not a generic ADR collection. These entries capture the concrete architectural choices visible in the current repo and the trade-offs they impose.
-
----
+[Documentation index](README.md) | [Separate v2 development build](terminal-preview.md)
 
 ## AD-001: Use a gateway as the only public HTTP entry point
 

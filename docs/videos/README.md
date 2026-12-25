@@ -14,9 +14,9 @@ Trade events branch to order updates, market-data aggregation and transaction jo
 
 ## What was verified
 
-Source: TradeStream commit `fc8e150`. The original `MatchingService` and `OrderBook` were copied unchanged to an isolated workspace and compiled using the project's Gradle wrapper. A focused test invoked the real engine with fictional orders, a mocked `RestingOrderRepository` and a mocked `TradePublisher`. One test passed with zero failures/errors, verifying best-price priority, the earlier order winning a price tie, the two expected fills and the untouched later order. [Sanitized matching evidence](matching-evidence.json).
+Source: TradeStream commit `fc8e150`. This example predates the [v2 terminal preview](../terminal-preview.md). The original `MatchingService` and `OrderBook` were copied unchanged to an isolated workspace and compiled using the project's Gradle wrapper. A focused test invoked the real engine with fictional orders, a mocked `RestingOrderRepository` and a mocked `TradePublisher`. One test passed with zero failures/errors, verifying best-price priority, the earlier order winning a price tie, the two expected fills and the untouched later order. [Sanitized matching evidence](matching-evidence.json).
 
-The distributed stack was not run to create this video. Downstream journal and portfolio scenes are illustrations based on `docs/event-contracts.md` and `PortfolioProjector.java`. This is an educational trading simulation; no production, real-money or exactly-once claim is implied.
+The distributed stack was not run to create this video. Downstream journal and portfolio scenes are illustrations based on the [v1 event contracts](../event-contracts.md) and [portfolio projector](../../services/portfolio-service/README.md). This is an educational trading simulation; no production, real-money or exactly-once claim is implied.
 
 ## Audio
 

@@ -1,6 +1,6 @@
 # TradeStream Codebase Review (General Tech Interview Lens)
 
-Last updated: 2026-03-16
+> Historical review, 2026-03-16. Keep the interview examples in their original context. For the published backend use the [service map](README.md#service-map), [risk register](docs/known-risks-and-non-goals.md) and [test strategy](docs/test-strategy.md). The [terminal preview](docs/terminal-preview.md) is a separate development build.
 
 ## Scope and method
 

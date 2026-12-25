@@ -1,10 +1,8 @@
-# Security Model (Current Implementation)
+# Security model: v1
 
-Last reviewed against code/config on 2026-05-10.
+The gateway publishes port 8080 on the host, not only on loopback. Use a trusted local network, keep PEM files out of Git and never share login responses. A valid gateway token is not a substitute for checking resource ownership.
 
-This document describes the current security model as implemented, not the ideal future model.
-
----
+[Documentation index](README.md) | [Separate v2 development build](terminal-preview.md)
 
 ## 1) Security boundary overview
 

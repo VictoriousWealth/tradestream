@@ -1,10 +1,8 @@
-# Test Strategy (Current Repo)
+# Test strategy: v1
 
-Last reviewed against scripts/config on 2026-05-10.
+Start with the [two-account walkthrough](api-design.md). Run integration scripts only in a disposable development environment: some publish malformed events or restart services. [CI](../.github/workflows/ci.yml) builds the gateway with Maven tests skipped, so a green workflow is not evidence of gateway unit-test coverage.
 
-This document describes what the repo actually tests today, how those tests are intended to be run, and where the current gaps or script drifts are.
-
----
+[Documentation index](README.md) | [Separate v2 development build](terminal-preview.md)
 
 ## 1) Test layers that exist today
 

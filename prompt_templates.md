@@ -1,3 +1,9 @@
+# Documentation authoring template
+
+For a service update, identify the source revision, the gateway route and internal port, the database owner and the event producer and consumers. Link the code and name a repeatable test. Separate planned changes, measured behavior and limits. Keep secrets, live tokens and personal identifiers out of examples.
+
+Use [the documentation index](docs/README.md) to keep links and release labels consistent. The original long-form prompt below is historical writing material, not a runtime contract.
+
 Prompt:
 Act as an expert technical writer and senior software engineer.
 Create a comprehensive “Source of Truth” document for my project.
