@@ -1,47 +1,56 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TradeStream / Paper desk</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23112e30'/%3E%3Cpath d='M4 6H20M12 6V20' stroke='%23d5fa78' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/desk.css">
-<script type="module" src="/desk.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>TradeStream | API Terminal</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath stroke='%235de5ae' stroke-width='6' d='M6 28V16M16 24V8M26 18V2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/terminal.css">
+  <script type="module" src="/terminal.js"></script>
 </head>
 <body>
-<header><strong>TradeStream</strong><span>Paper desk / USD</span><button hidden id="exit">Sign out</button></header>
+<header>
+  <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+    <path stroke="currentColor" stroke-width="6" d="M6 28V16M16 24V8M26 18V2"/>
+  </svg>
+  <strong>TradeStream</strong><span class="product">API Terminal</span>
+  <span id="status">Checking gateway</span>
+</header>
 <main>
-<form id="login">
-  <small>01 / Simulation</small>
-  <h1>Trading desk</h1>
-  <p>Start with $10,000 and ten shares of each stock. All prices and funds are simulated.</p>
-  <label>Username<input name="username" autocomplete="username" minlength="3" required></label>
-  <label>Password<input type="password" name="password" autocomplete="current-password" minlength="6" required></label>
-  <button>Sign in</button> <button value="new">Create account</button>
-</form>
-<p role="status" id="notice"></p>
-<section hidden id="desk">
-  <div class="metrics" id="totals"></div>
-  <div class="grid">
-    <form id="ticket">
-      <small>01 / Order ticket</small>
-      <label>Symbol<select name="ticker"></select></label>
-      <output id="quote"></output>
-      <label>Side<select name="side"><option>BUY</option><option>SELL</option></select></label>
-      <label>Type<select name="type"><option>LIMIT</option><option>MARKET</option></select></label>
-      <label>Time in force<select name="timeInForce"><option>GTC</option><option>DAY</option><option>IOC</option><option>FOK</option></select></label>
-      <label>Quantity<input type="number" name="quantity" min="0.000001" step="0.000001" required value="1"></label>
-      <label>Limit price<input type="number" name="price" min="0.01" max="1000" step="0.01" required value="100"></label>
-      <button>Place simulated order</button>
-      <p>Market buys reserve $1,000 per share. Unfilled market quantities never rest.</p>
-    </form>
-    <div>
-      <article><small>02 / Portfolio</small><table id="positions"></table></article>
-      <article><small>03 / Orders</small><table id="orders"></table></article>
-      <article><small>04 / Recent executions</small><table id="fills"></table></article>
-    </div>
+  <div class="titlebar">
+    <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span id="host"></span>
+    <button id="expand" aria-label="Toggle full window" title="Toggle full window" aria-pressed="false">
+      <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M2 7V2H7M11 2H16V7M16 11V16H11M7 16H2V11"/>
+      </svg>
+    </button>
   </div>
-</section>
+  <section id="screen" aria-label="TradeStream API terminal">
+    <div id="intro">
+      <h1 aria-label="TradeStream"><svg id="banner" aria-hidden="true"></svg></h1>
+      <p>Interactive API shell <span>/</span> Paper trading environment</p>
+      <div class="guide">
+        <button data-line="help">help</button> <span>List available commands</span>
+        <button data-line="routes">routes</button> <span>Explore service endpoints</span>
+        <button data-line="examples">examples</button> <span>Show sample requests</span>
+        <button data-line="login ">login</button> <span>Authenticate a session</span>
+      </div>
+    </div>
+    <div id="log" role="log" aria-label="Command output"></div>
+    <form autocomplete="off">
+      <label for="line" id="prompt"></label>
+      <textarea id="line" rows="1" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="Command" enterkeyhint="send" autofocus></textarea>
+      <input hidden id="secret" type="password" autocomplete="off" aria-label="Password">
+      <button class="send" aria-label="Run command">&#8629;</button>
+    </form>
+  </section>
+  <footer>
+    <button id="complete"><kbd>Tab</kbd> Complete</button>
+    <button id="previous"><kbd>&#8593; &#8595;</kbd> History</button>
+    <button id="clear"><kbd>Ctrl L</kbd> Clear</button>
+    <span id="timing" aria-live="polite"></span>
+  </footer>
 </main>
 </body>
 </html>

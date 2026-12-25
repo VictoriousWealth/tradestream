@@ -2,6 +2,24 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import {request, account, eventually, terminal, post, money, cancel} from './client.mjs';
 
+const gateway = 'http://127.0.0.1:' + (process.env.GATEWAY_PORT || 18080);
+for (const [file, mime] of Object.entries({
+  '/':'text/html', '/terminal.js':'javascript', '/request.js':'javascript',
+  '/terminal.css':'text/css'
+})) {
+  const response = await fetch(gateway + file, {redirect:'error', signal:AbortSignal.timeout(30000)});
+  assert.equal(response.status,200,file);
+  assert.ok(response.headers.get('content-type')?.includes(mime),file + ' has incorrect content type');
+  const body = await response.text();
+  assert.ok(body.length,file + ' is empty');
+  if (file === '/') assert.doesNotMatch(body, /desk\.html|paper desk/i);
+}
+for (const file of ['/desk.html','/desk.js','/desk.css']) {
+  const response = await fetch(gateway + file, {redirect:'error', signal:AbortSignal.timeout(30000)});
+  assert.ok([401,403,404].includes(response.status),file + ' should be unavailable');
+}
+console.log('PASS terminal-only interface');
+
 await request('/orders', null, undefined, 401);
 const a = await account();
 const b = await account();

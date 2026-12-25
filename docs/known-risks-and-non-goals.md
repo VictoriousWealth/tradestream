@@ -5,4 +5,4 @@
 - The order book rebuilds per command from PostgreSQL. Good for rollback isolation, not optimized for deep books. The local project assumes stable Kafka partitioning and one logical consumer per partition.
 - Delivery is at least once; read models can disagree briefly. After a cache invalidation failure latest reads can be stale until the ten-second TTL. Market marks and portfolio legs are separate streams.
 - Business errors deliberately block ordered consumption. Authentication introspection and Redis rate limits introduce availability dependencies. Logs, queue checks and local health probes are not a managed alerting system.
-- The desk polls; it is not a low-latency market feed. History shows the most recent 100 orders. Ledger queries are paginated. Longer-term retention, production TLS and identity, backups, schema registry and multi-node failover require separate work.
+- Terminal requests return snapshots, not a live market feed. Order history shows the most recent 100 orders. Ledger queries are paginated. Longer-term retention, production TLS and identity, backups, schema registry and multi-node failover require separate work.

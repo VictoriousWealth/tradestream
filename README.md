@@ -28,7 +28,7 @@
 ## Local paper trading
 
 TradeStream simulates a long-only USD market. No broker connection or real funds.
-The gateway serves a trading desk and API on localhost. Users start with $10,000 and ten shares each of AAPL, AMZN, GOOG, MSFT, NVDA and TSLA at a $100 cost basis.
+The gateway serves the API terminal and API on localhost. Users start with $10,000 and ten shares each of AAPL, AMZN, GOOG, MSFT, NVDA and TSLA at a $100 cost basis.
 
 ### Start
 
@@ -39,7 +39,9 @@ bash scripts/start.sh
 curl -fsS http://127.0.0.1:18080/actuator/health
 ```
 
-Open http://127.0.0.1:18080/ and create an account. The book starts empty. Open a second session in a private window or run `node scripts/liquidity.mjs 180` to post five shares per side at $99/$101 per symbol for three minutes. Try an AAPL buy at $101. The desk polls every three seconds. Sign in again after access expiry.
+Open http://127.0.0.1:18080/ for the [API terminal](docs/api-design.md#browser-terminal). Type `examples` for a workflow, `routes` for service endpoints or `help` for syntax. Register or sign in at the prompt.
+
+The book starts empty. Open a second session in a private window or run `node scripts/liquidity.mjs 180` to post five shares per side at $99/$101 per symbol for three minutes. Try an AAPL buy at $101. Check the result with `GET /api/orders/$ORDER_ID`.
 
 The helper generates local keys in ignored secrets/ and selects an isolated tradestream-v2 project. Do not reuse v1 databases or Kafka volumes. For a second stack, set both COMPOSE_PROJECT_NAME and GATEWAY_PORT. Stop with `bash scripts/stack.sh down` (volumes retained).
 

@@ -1,5 +1,38 @@
 # Simulation delivery record
 
+## Terminal-only interface
+
+Removed the visual desk, its assets, navigation and public gateway exceptions.
+Four parser tests and two gateway tests passed. After rebuilding and restarting
+only the gateway, the terminal, its three assets and health returned 200. The
+root page had no desk link and the three retired URLs returned 401.
+The earlier delivery entries below describe historical builds, not current routes.
+
+## Browser API terminal (verified locally)
+
+Serve a command-line HTTP client at the gateway root. Preserve the paper desk at
+/desk.html. Exercise real public routes, including failure responses, without
+adding a host shell, proxy, persistent credentials or internal service routes.
+Parser tests caught a trailing brace in braced variable expansion. Corrected
+the parser and retained the regression case in scripts/terminal.test.mjs.
+The first image build timed out during the revoked-session test under load.
+Limit Maven and its test fork to two processors and 384 MiB heap each in the
+build stage only. No changes to runtime settings or test expectations.
+The bounded build passed both session tests. The packaged gateway served .mjs
+as application/octet-stream; use .js for the browser module and verify MIME
+types against the running gateway, not just a static preview.
+
+Final checks: four Node parser tests and two Maven session tests passed. All
+seven static assets returned 200 with the expected content types. The desktop
+and 390px previews returned real health data. Registration timed out in the
+initial loaded preview; a fresh Chrome run against the final packaged image
+passed health and unauthenticated assertions, Tab and history, registration,
+login, refresh, explicit bearer balances, portfolio summary, quotes, candles,
+transactions, a $0.01 AAPL paper limit buy, NEW to CANCELED, password and JWT
+scrollback checks, logout and desk navigation. Only the gateway was recreated.
+The full isolated trading and broker recovery suites below were not rerun for
+this browser change.
+
 Base 037fb73. Branch feat/trading-simulation-hardening. Historical reviews, diagrams and benchmark captures describe the previous protocol. This record tracks the replacement and its evidence.
 
 ## Plan before implementation

@@ -27,8 +27,8 @@ public class SecurityConfig {
       .csrf(ServerHttpSecurity.CsrfSpec::disable)
       .cors(Customizer.withDefaults())
       .authorizeExchange(ex -> ex
-        // Public health
-        .pathMatchers("/actuator/health", "/", "/index.html", "/desk.js", "/desk.css").permitAll()
+        // Public health and terminal
+        .pathMatchers("/actuator/health", "/", "/index.html", "/terminal.js", "/terminal.css", "/request.js").permitAll()
         // Public auth endpoints (edge validates JWT elsewhere)
         .pathMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
         .pathMatchers(HttpMethod.POST, "/api/auth/refresh").permitAll()

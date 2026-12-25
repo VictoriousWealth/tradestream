@@ -24,3 +24,39 @@ POST /orders with an optional Idempotency-Key (1-100 characters, unique per user
 - GET /market-data/candles/{ticker}?interval=1m&limit=100 or /market-data/candles/{ticker}/latest?interval=1m. Intervals 1m, 5m, 1h and 1d. Limit 1-1000. Latest returns 404 before the first trade.
 
 Reports converge asynchronously. Use the order and balances for settlement status.
+
+## Browser terminal
+
+At the gateway root, enter one command at a time. The initial health check is real.
+The terminal uses Fetch, not a shell or installed curl. Use only synthetic credentials.
+
+```text
+curl -i /actuator/health
+expect 200
+register demo_user
+login demo_user
+curl /api/orders
+expect 401
+curl -H "Authorization: Bearer $TOKEN" "$BASE/api/orders"
+expect 200
+GET /api/portfolio/$USER_ID/summary
+POST /api/orders {"userId":"$USER_ID","ticker":"AAPL","side":"BUY","quantity":1,"type":"LIMIT","price":90,"timeInForce":"GTC"}
+expect 202
+GET /api/orders/$ORDER_ID
+POST /api/orders/$ORDER_ID/cancel
+logout
+```
+
+Use a unique name on registration. Both identity commands prompt for a password.
+GET and POST use your session; curl requires explicit Authorization. Use refresh
+to rotate credentials. $ORDER_ID refers to the last accepted order, not a rejected
+attempt. Only active orders can be cancelled. Inspect state after a timeout before
+retrying a write. Use curl -H "Idempotency-Key: example-1" for deliberate retries.
+
+Supported curl subset: -X GET/POST, -i (browser-visible headers, excluding sensitive
+fields), -s/-S, -H (Authorization, Accept, Content-Type, Idempotency-Key) and one
+inline body with -d, --data, --data-raw or --json. JSON is the default content type.
+Quote curl JSON in single quotes. Shift+Enter inserts a newline. Tab completes;
+Up/Down recall safe commands; Ctrl+L clears output; Escape stops waiting but cannot
+undo writes. No pipes, shell variables beyond the documented placeholders, files,
+external origins, redirects, internal endpoints or arbitrary shell commands.

@@ -1,0 +1,83 @@
+:root {
+  color-scheme:dark;
+  --mint:#63edb9;
+  --blue:#85baff;
+  --dim:#99a7b8;
+  --line:#29313c;
+  --base:#0b0f14;
+  color:#e2e9f0;
+  font:15px/1.6 "SFMono-Regular","Cascadia Mono","Liberation Mono",Menlo,monospace;
+}
+* { box-sizing:border-box }
+body {
+  margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column;
+  background:radial-gradient(ellipse at 22% 0%,#12272363,transparent 57%),
+    radial-gradient(#667d9226 .8px, transparent 1px) center / 16px 16px,#10141a;
+}
+header,.titlebar,footer,form { display:flex; align-items:center }
+header {
+  padding:0 4vw; min-height:72px; gap:12px; border-bottom:1px solid var(--line);
+  background:#10141bf5; font-size:13px;
+}
+header svg,.ok,.identity,.guide button,.arrow { color:var(--mint) }
+strong { font:650 21px/1 "Avenir Next","Segoe UI",sans-serif; letter-spacing:-.8px }
+.product { border-left:1px solid #38424e; padding-left:16px; margin-left:4px; color:var(--dim) }
+#status { margin-left:auto; display:flex; align-items:center; gap:9px }
+#status:before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 9px currentColor }
+main {
+  width:min(92%,1340px); margin:clamp(18px,4vh,52px) auto; flex:1; min-height:0;
+  display:flex; flex-direction:column; background:var(--base); overflow:hidden;
+  border:1px solid #333e49; border-radius:12px; box-shadow:0 18px 70px #0006;
+  animation:open .24s ease-out;
+}
+@keyframes open { from { transform:translateY(5px); opacity:.65 } }
+@media(prefers-reduced-motion:reduce) { main { animation:none } }
+body.expanded header { display:none }
+.expanded main { width:100%; margin:0; border:0; border-radius:0 }
+.titlebar,footer { background:#151b23; color:var(--dim); font-size:13px; padding:0 21px }
+.titlebar { justify-content:space-between; border-bottom:1px solid var(--line); min-height:46px }
+.lights { display:flex; gap:8px }
+i { display:block; width:11px; height:11px; background:#fb736c; border-radius:50% }
+i+i { background:#f4c061 }
+i+i+i { background:#59cf8c }
+button { background:none; border:none; color:inherit; cursor:pointer; font:inherit; padding:0; text-align:left }
+button:hover,.guide button:hover { color:white; text-decoration:underline }
+#expand { display:grid; place-items:end; min-width:49px; padding:7px 0 }
+#screen { overflow:auto; flex:1; padding:clamp(20px,3.8vh,48px) clamp(18px,3vw,48px); cursor:text; scrollbar-color:#394657 var(--base) }
+h1,p { margin:0 }
+#banner { display:block; width:min(100%,610px); margin:4px 0 16px; color:var(--mint); filter:drop-shadow(0 0 13px #50ffc31c) }
+#intro p { color:#c0ccda }
+p span { color:#566675; padding:0 .45em }
+.guide { display:grid; grid-template-columns:max-content 1fr; gap:4px 32px; margin:25px 0 30px; color:var(--dim) }
+.entry { margin-bottom:18px; white-space:pre-wrap; overflow-wrap:anywhere }
+.output { margin-top:6px; color:#c4d0df }
+.meta { color:var(--dim); font-size:.91em }
+.path,.key { color:var(--blue) }
+.error { color:#ff938c }
+form { align-items:flex-start; flex-wrap:wrap; gap:0 .65em; padding-bottom:1em }
+#prompt { overflow-wrap:anywhere }
+textarea,input {
+  flex:1; min-width:7em; max-width:100%; outline:0; padding:0; border:0; font:inherit;
+  resize:none; background:transparent; color:inherit; caret-color:var(--mint); overflow:auto;
+}
+textarea:focus:placeholder-shown { background:linear-gradient(var(--mint),var(--mint)) no-repeat 0 center / .6em 1.22em; caret-color:transparent }
+.send { display:none; color:var(--mint) }
+footer { border-top:1px solid var(--line); gap:24px; min-height:46px; font-size:12px }
+kbd { color:#cbd6df; border:1px solid #3b4550; padding:2px 5px; border-radius:4px; margin-right:3px; font:inherit }
+#timing { margin-left:auto }
+@media(max-width:690px) {
+  :root { font-size:13px }
+  header { min-height:54px; gap:7px; font-size:11px; padding:0 12px }
+  header svg { width:22px }
+  strong { font-size:17px }
+  .product,#timing { display:none }
+  main { width:100%; margin:0; border:none; border-radius:0 }
+  .titlebar,footer { font-size:11px; padding:0 12px; min-height:40px }
+  .lights { gap:5px }
+  i { width:8px; height:8px }
+  .guide { gap:7px 15px }
+  #screen { padding:24px 14px }
+  footer { gap:0; justify-content:space-between }
+  textarea,input { font-size:16px; line-height:1.3 }
+  .send { display:block; padding:0 5px }
+}
