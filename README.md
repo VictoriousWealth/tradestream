@@ -1,5 +1,7 @@
 # TradeStream v2
 
+**[Try the public terminal](https://tradestream.nick-efe-oni.dev/)** and select **View Demo** to follow a trade. No login or installation is needed. This [browser sandbox](public-demo/README.md) simulates responses in your tab. Run the full backend locally to test the Java services.
+
 TradeStream is a local paper trading simulator with a browser API terminal. Place a limit order, see the cash or shares it reserves, match it from a second account and follow the fill into the journal, portfolio and price candles. No brokerage connection or real money.
 
 [Run locally](#run-locally) | [Terminal guide](docs/terminal.md) | [API reference](docs/api-design.md) | [All documentation](docs/README.md) | [CI](https://github.com/VictoriousWealth/tradestream/actions/workflows/ci.yml)

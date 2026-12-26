@@ -1,5 +1,9 @@
 # Verification for the simulation protocol
 
+For the [public sandbox](../public-demo/README.md), run `node --test scripts/sandbox.test.mjs`
+and `node public-demo/build.mjs`. CI builds the site but does not publish it.
+Verify the walkthrough with desktop and mobile browsers and check session isolation.
+
 Run `node --test scripts/terminal.test.mjs` with Node 22+ for the browser request
 language. The public integration suite checks that terminal assets are nonempty,
 have browser-compatible MIME types and the retired desk is unavailable. In Chrome, check

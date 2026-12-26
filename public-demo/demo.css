@@ -1,0 +1,48 @@
+header a { color:#c3cfdd; margin-left:auto; margin-right:14px; text-decoration:none }
+header a:hover { color:var(--mint) }
+.primary {
+  background:var(--mint); color:#09231e; font-weight:bold; padding:9px 16px;
+  border-radius:6px; display:flex; gap:9px; align-items:center; white-space:nowrap;
+}
+.primary:hover { background:#a1ffda; color:#09231e; text-decoration:none }
+.primary span { font-size:11px }
+#host { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#timing { margin-left:0 }
+#status { margin-left:auto }
+dialog {
+  background:#121920; color:inherit; padding:0; width:min(650px,94vw);
+  border:1px solid #3c4957; border-radius:12px; box-shadow:0 30px 100px #0009;
+  max-height:94dvh; scrollbar-color:#394657 var(--base);
+}
+dialog::backdrop { background:#03080dc9; backdrop-filter:blur(5px) }
+.tourbar { display:flex; align-items:center; justify-content:space-between; padding:14px 24px; font-size:14px }
+#progress { color:var(--mint); letter-spacing:.08em; font-size:12px }
+#close { font-size:25px; line-height:1; padding:6px; color:var(--dim) }
+dialog section { border-block:1px solid var(--line); padding:24px }
+h2 { margin:0 0 10px; font-size:clamp(22px,4vw,30px); letter-spacing:-.055em; line-height:1.25 }
+dialog p { color:#b7c6d7; font-size:14px; min-height:4.8em }
+.transcript { background:var(--base); padding:18px; border-radius:6px; margin-top:18px; font-size:14px }
+code,pre { font:inherit; white-space:pre-wrap; overflow-wrap:anywhere }
+code { color:var(--mint) }
+pre { margin:14px 0 0; color:var(--blue); max-height:32dvh; overflow:auto }
+#back:disabled { opacity:.3; cursor:default; text-decoration:none }
+@media(max-width:690px) {
+  header a { margin-right:3px }
+  .primary { padding:8px 10px; gap:6px }
+  #status { display:none }
+  .tourbar,dialog section { padding:14px }
+  .transcript { font-size:12px; padding:12px }
+  #host { font-size:10px }
+}
+@media(max-width:365px) { header a { display:none } #demo { margin-left:auto } }
+@media(max-height:800px) {
+  #screen { padding-top:16px; padding-bottom:10px }
+  #banner { width:min(100%,480px); margin-bottom:10px }
+  .guide { margin-block:15px }
+  main { margin-block:10px }
+}
+@media(max-height:700px) {
+  #intro p { display:none }
+  .guide { gap:0 16px; margin-block:10px }
+  main { margin-block:0 }
+}

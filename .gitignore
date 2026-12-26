@@ -6,6 +6,8 @@
 **/*.iml
 **/.idea/
 .venv/
+.wrangler/
+/public-demo/dist/
 
 # Docker
 *.env

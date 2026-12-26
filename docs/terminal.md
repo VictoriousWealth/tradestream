@@ -1,5 +1,9 @@
 # Browser API terminal
 
+For a quick tour, choose **View Demo** on the [public sandbox](https://tradestream.nick-efe-oni.dev/).
+It uses a temporary guest account and simulated responses, not the Java backend.
+The authentication and two-account instructions below require the local stack.
+
 [Start TradeStream](../README.md#run-locally) and open http://127.0.0.1:18080/. Use `help` for syntax, `routes` for endpoints grouped by service and `examples` for editable requests. The first health request runs automatically.
 
 ## Check authentication

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>TradeStream | Interactive Trading Terminal</title>
+  <meta name="description" content="Try TradeStream's browser terminal. Follow a simulated order from quote to fill, inspect balances and explore the API without an account.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath stroke='%235de5ae' stroke-width='6' d='M6 28V16M16 24V8M26 18V2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/terminal.css">
+  <link rel="stylesheet" href="/demo.css">
+  <script type="module" src="/terminal.js"></script>
+</head>
+<body data-sandbox>
+<header>
+  <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+    <path stroke="currentColor" stroke-width="6" d="M6 28V16M16 24V8M26 18V2"/>
+  </svg>
+  <strong>TradeStream</strong><span class="product">API Terminal</span>
+  <a href="https://github.com/VictoriousWealth/tradestream" target="_blank" rel="noopener">GitHub &#8599;</a>
+  <button id="demo" class="primary" aria-haspopup="dialog"><span aria-hidden="true">&#9654;</span> View Demo</button>
+</header>
+<main>
+  <div class="titlebar">
+    <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span id="host"></span>
+    <button id="expand" aria-label="Toggle full window" title="Toggle full window" aria-pressed="false">
+      <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M2 7V2H7M11 2H16V7M16 11V16H11M7 16H2V11"/>
+      </svg>
+    </button>
+  </div>
+  <section id="screen" aria-label="TradeStream sandbox terminal">
+    <div id="intro">
+      <h1 aria-label="TradeStream"><svg id="banner" aria-hidden="true"></svg></h1>
+      <p>Paper trading <span>/</span> Browser sandbox</p>
+      <div class="guide">
+        <button data-line="demo">demo</button> <span>Walk through a trade</span>
+        <button data-line="routes">routes</button> <span>Explore the API</span>
+        <button data-line="examples">examples</button> <span>Try sample requests</span>
+        <button data-line="help">help</button> <span>List available commands</span>
+      </div>
+    </div>
+    <div id="log" role="log" aria-label="Command output"></div>
+    <form autocomplete="off">
+      <label for="line" id="prompt"></label>
+      <textarea id="line" rows="1" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="Command" enterkeyhint="send"></textarea>
+      <input hidden id="secret" type="password" autocomplete="off" aria-label="Password">
+      <button class="send" aria-label="Run command">&#8629;</button>
+    </form>
+  </section>
+  <footer>
+    <button id="complete"><kbd>Tab</kbd> Complete</button>
+    <button id="previous"><kbd>&#8593; &#8595;</kbd> History</button>
+    <button id="clear"><kbd>Ctrl L</kbd> Clear</button>
+    <span id="status" class="ok">Sandbox</span><span id="timing" aria-live="polite"></span>
+  </footer>
+</main>
+<dialog aria-labelledby="stepTitle">
+  <div class="tourbar">
+    <span id="progress"></span>
+    <button id="close" aria-label="Close demo">&times;</button>
+  </div>
+  <section aria-live="polite">
+    <h2 id="stepTitle"></h2>
+    <p id="explanation"></p>
+    <div class="transcript">
+      <code id="command"></code>
+      <pre id="result"></pre>
+    </div>
+  </section>
+  <div class="tourbar">
+    <button id="back">Back</button>
+    <button id="next" class="primary"></button>
+  </div>
+</dialog>
+</body>
+</html>

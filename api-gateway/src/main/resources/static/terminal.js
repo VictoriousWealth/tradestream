@@ -2,18 +2,22 @@ import {request, recallable, formatBody} from './request.js';
 
 const el = id => document.getElementById(id);
 const line = el('line'), secret = el('secret'), screen = el('screen'), log = el('log');
-const commands = ['help','routes','examples','login','register','refresh','logout','whoami',
+// Only the separately built public site opts into the in-tab simulator.
+const demo = document.body.hasAttribute('data-sandbox') ? await import('./demo.js') : null;
+const commands = ['help','routes','examples',...(demo ? ['demo'] : ['login','register','refresh','logout']),'whoami',
   'history','clear','expect','GET','POST','curl'];
 const services = [
   ['api-gateway', 'GET /actuator/health'],
-  ['user-registration', 'POST /api/users/register'],
-  ['auth-service', 'POST /api/auth/login', 'POST /api/auth/refresh', 'POST /api/auth/logout'],
+  ...(demo ? [] : [
+    ['user-registration', 'POST /api/users/register'],
+    ['auth-service', 'POST /api/auth/login', 'POST /api/auth/refresh', 'POST /api/auth/logout']
+  ]),
   ['orders-service', 'GET /api/orders/instruments', 'GET /api/orders/balances', 'GET /api/orders',
     'POST /api/orders', 'GET /api/orders/$ORDER_ID', 'POST /api/orders/$ORDER_ID/cancel'],
   ['matching-engine', 'GET /api/quotes/AAPL'],
   ['portfolio-service', 'GET /api/portfolio/$USER_ID/summary', 'GET /api/portfolio/$USER_ID/positions'],
   ['transaction-processor', 'GET /api/transactions/$USER_ID'],
-  ['market-data-consumer', 'GET /api/market-data/candles/AAPL?interval=1m&limit=5']
+  ...(demo ? [] : [['market-data-consumer', 'GET /api/market-data/candles/AAPL?interval=1m&limit=5']])
 ];
 const routes = services.flatMap(([, ...paths]) => paths);
 const examples = [
@@ -49,7 +53,7 @@ $BASE = this gateway. $USER_ID and Bearer $TOKEN use your login.
 $ORDER_ID = last accepted order in this tab. 202 does not mean filled.
 Use login instead of pasting secrets. No pipes, scripts or OS commands.`;
 
-let session = {}, challenge, controller, lastStatus;
+let session = demo?.session ?? {}, challenge, controller, lastStatus;
 const history = [];
 let cursor = 0, draft = '';
 
@@ -121,6 +125,7 @@ function choice(entry, value) {
 }
 
 function gateway(ok) {
+  if (demo) return;
   el('status').textContent = ok ? 'Connected' : 'Unavailable';
   el('status').className = ok ? 'ok' : 'error';
 }
@@ -142,7 +147,7 @@ async function send(entry, req, name) {
   const start = performance.now();
   let response, text;
   try {
-    response = await fetch(url, options);
+    response = demo ? demo.send(url,options) : await fetch(url, options);
     text = await response.text();
   } catch (error) {
     if (health) gateway(false);
@@ -193,7 +198,7 @@ async function send(entry, req, name) {
     for (const token of body.split(/("(?:[^"\\]|\\.)*"(?=:))/g))
       div.append(token.endsWith('"') && token.startsWith('"') ? part(token,'key') : token);
   }
-  if (lastStatus === 401) output(entry,'Check credentials or use login NAME. curl requires explicit auth.', 'meta');
+  if (!demo && lastStatus === 401) output(entry,'Check credentials or use login NAME. curl requires explicit auth.', 'meta');
   if (options.method === 'POST' && !response.ok && path === '/api/orders')
     output(entry,'$ORDER_ID has not changed.', 'meta');
 }
@@ -201,6 +206,8 @@ async function send(entry, req, name) {
 function execute(entry, raw) {
   const [cmd, arg, ...extra] = raw.split(/\s+/);
   const api = value => request(value, location.origin, session);
+  if (demo && ['register','login','refresh','logout'].includes(cmd.toLowerCase()))
+    return output(entry,'No credentials needed. This guest sandbox resets on reload.', 'meta');
   if (challenge) {
     const {action, username} = challenge;
     challenge = undefined;
@@ -210,10 +217,13 @@ function execute(entry, raw) {
     return send(entry, req, username);
   }
   switch (cmd.toLowerCase()) {
-    case 'help': return output(entry,help);
+    case 'demo':
+      if (demo) return demo.showDemo(suggest);
+      return output(entry,'Use examples for a sample workflow.');
+    case 'help': return output(entry,demo?.help ?? help);
     case 'examples':
       output(entry,'Click a line to edit it. Run one at a time. Orders use simulated funds.');
-      return examples.forEach(value => choice(entry,value));
+      return (demo?.examples ?? examples).forEach(value => choice(entry,value));
     case 'routes':
       for (const [service,...paths] of services) {
         output(entry,service,'ok');
@@ -329,7 +339,8 @@ el('expand').onclick = () => {
   el('expand').setAttribute('aria-pressed',document.body.classList.toggle('expanded'));
   ready();
 };
-el('host').textContent = location.host + '  /  gateway';
+if (demo) el('demo').onclick = () => demo.showDemo(suggest);
+el('host').textContent = demo ? 'tradestream  /  sandbox' : location.host + '  /  gateway';
 banner();
 line.value = 'curl /actuator/health';
 run();

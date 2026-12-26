@@ -4,6 +4,7 @@
 
 | Goal | Read |
 | --- | --- |
+| See a guided trade without Docker | [Public sandbox](https://tradestream.nick-efe-oni.dev/) and [deployment guide](../public-demo/README.md) |
 | Build locally or move from v1 | [Quickstart](../README.md#run-locally) |
 | Register, match orders and inspect results | [Browser terminal](terminal.md) |
 | Send requests from another client | [HTTP API](api-design.md) |

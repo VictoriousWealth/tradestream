@@ -1,5 +1,23 @@
 # Simulation delivery record
 
+## Public terminal sandbox
+
+Target: tradestream.nick-efe-oni.dev on Cloudflare Workers Static Assets.
+Keep visitors isolated from the local Compose stack and from each other.
+Only demo assets should be uploaded; do not collect credentials or proxy requests.
+Verify guest commands and the View Demo order walkthrough before sharing the URL.
+The browser uses the same command parser, a guest-only simulator and a separate
+walkthrough session. The local terminal continues to call the Java gateway.
+Preview adjustment: use a short sandbox health response on entry so a long
+quote does not scroll the banner out of view.
+Cloudflare returned HTTPS 200. The walkthrough passed in Chrome at 1360 and
+390 pixels with no fetch or XHR calls. A regression test caught a misleading
+401 on explicit login: reject credential routes before checking sandbox auth.
+Final deployment: [public terminal](https://tradestream.nick-efe-oni.dev/).
+All seven served assets matched the build. Seven Node tests passed, and the
+desktop and mobile Chrome rerun passed after the correction. The local page
+with the updated shared script still called the real gateway health endpoint.
+
 ## V2 publication
 
 The release combines the terminal-only application with the [previous main branch](https://github.com/VictoriousWealth/tradestream/tree/64c32d49e61975285631e64e214ec1d9f48794ac). The demo and historic review are preserved as v1 evidence. Use the [current setup](../README.md) and [test procedure](test-strategy.md), not intermediate instructions below. The chronological notes include superseded interfaces, failed checks and local-only builds.
