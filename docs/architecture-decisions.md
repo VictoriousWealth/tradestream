@@ -1,6 +1,10 @@
 # Architecture decisions | v2
 
-## One public entry point
+## Two terminals, one command language
+
+The [public sandbox](../public-demo/README.md) and local gateway share the [terminal client and request parser](../api-gateway/src/main/resources/static). The public page selects an [in-memory simulator](../public-demo/sandbox.js) instead of sending API requests. Cloudflare serves the built assets and [video byte ranges](../public-demo/video.mjs), not a trading API. The interactive tour uses another simulator instance so practice does not spend the visitor's balance.
+
+## One local API entry point
 
 The [gateway](../api-gateway/README.md) serves the browser terminal and the API at one origin. Only the loopback port is published. Registration, login and refresh are rate-limited by IP. Protected requests depend on the signature, scope and a live session. This permits revocation at the cost of a synchronous Auth dependency. Downstream services require a shared credential, not direct client access.
 

@@ -1,6 +1,14 @@
 # Simulation delivery record
 
+For the current release, see the [chapter guide](videos/README.md#walkthrough-chapters), [guest exercise](terminal.md#buy-and-sell-in-the-sandbox) and [verification procedure](test-strategy.md#browser-and-video-checks). The earlier recordings and implementation notes below are historical.
+
 ## Narrated public sandbox tour
+
+Documentation check against `752187d`: replayed the 11 guest exercise lines
+in a fresh simulator. Cash and AAPL moved from $10,000 and 10 to $9,899 and
+11, then $9,998 and 10. All seven chapter labels and times matched the
+generated player. The ten Node tests and public build passed. This was a
+documentation check, not a new deployment or a rerun of the Java suites.
 
 The seven-chapter tour replaces the short single-buy video. One real public
 browser session covers all sandbox routes, buy and sell orders, fill policies,
@@ -26,6 +34,8 @@ unchanged guest state and interactive practice at 1360x850, 390x850 and
 844x390. No console errors or fetch/XHR calls occurred.
 
 ## Recorded sandbox tutorial
+
+**Superseded by the narrated tour.** The silent recording, file size and test counts in this section refer to commit `b2e21dc`.
 
 Record a clean browser tab at the public terminal. Follow a single simulated
 AAPL buy from the examples list to its order result and new position. The
@@ -54,6 +64,8 @@ Playback, seek, replay, close, the text alternative and the interactive
 `demo` command passed with no console errors, fetch or XHR calls.
 
 ## Public terminal sandbox
+
+**Initial deployment (`ada818c`).** This section predates the video player. The interactive walkthrough is now available through the `demo` command.
 
 Target: tradestream.nick-efe-oni.dev on Cloudflare Workers Static Assets.
 Keep visitors isolated from the local Compose stack and from each other.

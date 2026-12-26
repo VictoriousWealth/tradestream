@@ -1,8 +1,12 @@
 # TradeStream v2
 
-**[Try the public terminal](https://tradestream.nick-efe-oni.dev/)** and select **View Demo** for the [narrated walkthrough](https://tradestream.nick-efe-oni.dev/walkthrough.mp4) (4:51). Buy and sell, reconcile positions and cash, cancel open orders and test retries. The site includes chapters, English captions and a command transcript. Type `demo` for interactive practice. No login or installation is needed. The [browser sandbox](public-demo/README.md) simulates responses in your tab. Run the full backend locally to test the Java services.
+TradeStream is a paper trading simulator with a browser API terminal. Neither mode connects to a brokerage or uses real money.
 
-TradeStream is a local paper trading simulator with a browser API terminal. Place a limit order, see the cash or shares it reserves, match it from a second account and follow the fill into the journal, portfolio and price candles. No brokerage connection or real money.
+| Goal | Where to start |
+| --- | --- |
+| Watch the walkthrough | Open the **[public terminal](https://tradestream.nick-efe-oni.dev/)** and select **View Demo**. The [4:51 narrated video](https://tradestream.nick-efe-oni.dev/walkthrough.mp4) has [seven chapters](docs/videos/README.md#walkthrough-chapters), English captions and a command transcript in the site player. |
+| Try a trade without installing anything | Type `demo` for interactive practice or [buy and sell one share](docs/terminal.md#buy-and-sell-in-the-sandbox). The public site simulates orders in your tab. Reload to reset. |
+| Test the Java services | [Run locally](#run-locally), [match two accounts](docs/terminal.md#match-two-orders) and follow settlement into the journal, positions and price candles. |
 
 [Run locally](#run-locally) | [Terminal guide](docs/terminal.md) | [API reference](docs/api-design.md) | [All documentation](docs/README.md) | [CI](https://github.com/VictoriousWealth/tradestream/actions/workflows/ci.yml)
 
@@ -34,6 +38,8 @@ Stop with `bash scripts/stack.sh down` to retain named volumes. The helper creat
 **Upgrading from v1?** Use a new checkout and the default `tradestream-v2` project. Do not attach v1 databases, keys or broker volumes. There is no automatic conversion of old balances or orders. [Archived v1 documentation](https://github.com/VictoriousWealth/tradestream/tree/64c32d49e61975285631e64e214ec1d9f48794ac) remains available.
 
 ## Follow a trade
+
+This is the local backend path. The [public sandbox](public-demo/README.md) uses the same command parser but does not contact these services.
 
 ```mermaid
 flowchart LR
@@ -67,11 +73,13 @@ The startup helper publishes only the gateway, on loopback port 18080. PostgreSQ
 
 ## Verification
 
-Run `node --test scripts/terminal.test.mjs` without a stack. The [test strategy](docs/test-strategy.md) explains service checks, an isolated API suite, restart and replay tests, and browser verification. Avoid running recovery tests against an active demo.
+Run the [terminal, sandbox and video checks](docs/test-strategy.md#browser-and-video-checks) without Docker. The [isolated integration run](docs/test-strategy.md#isolated-integration-run) exercises the Java services, restart and replay. Do not run recovery tests against an active demo.
 
 [Architecture decisions](docs/architecture-decisions.md) | [Security](docs/security-model.md) | [Known limits](docs/known-risks-and-non-goals.md) | [Case study](CVREADME.md)
 
 ## Original matching demo
+
+**Historical v1 video.** For the current public terminal, use the [narrated walkthrough](docs/videos/README.md#walkthrough-chapters).
 
 [![Watch the 55-second TradeStream demo](docs/videos/desktop.jpg)](docs/videos/desktop.mp4)
 

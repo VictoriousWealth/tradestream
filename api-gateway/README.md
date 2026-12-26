@@ -2,6 +2,8 @@
 
 Serves the terminal, validates sessions and routes requests.
 
+This guide covers the local Java gateway. The [Cloudflare demo](../public-demo/README.md) reuses the terminal client but runs commands in the browser. A successful health check there does not test this container.
+
 [Start the stack](../README.md#run-locally) | [API](../docs/api-design.md) | [Service source](src/main/java) | [Configuration](src/main/resources/application.yml)
 
 ## Request path

@@ -1,4 +1,16 @@
-# Local operations
+# TradeStream operations
+
+## Public site
+
+For problems on [the hosted terminal](https://tradestream.nick-efe-oni.dev/), do not restart Compose. The public site does not depend on it.
+
+| Symptom | Check |
+| --- | --- |
+| No chapter options or text walkthrough | Rebuild from the repository root and serve `public-demo/dist/`, not the source HTML. The [build](../public-demo/build.mjs) checks captions against the story. |
+| Playback or seeking fails | Check the [MP4 range response](../public-demo/README.md#maintain-the-deployment) and test the [standalone video](https://tradestream.nick-efe-oni.dev/walkthrough.mp4). For missing captions, check `/walkthrough.vtt` separately. |
+| Balances differ from the film | Watching or seeking does not run commands. Reload only if you want to discard the current guest session, then repeat the [first round trip](terminal.md#buy-and-sell-in-the-sandbox). |
+
+## Local operations
 
 Run from repository root. Use the [startup procedure](../README.md) and the same COMPOSE_PROJECT_NAME and GATEWAY_PORT throughout. Never point v2 at an existing v1 database: historical orders have no cash holds or starter balances. Back up any previous stack and keep it separate. Registration owns auth migrations. Do not remove secrets/ or reset volumes for a routine upgrade.
 

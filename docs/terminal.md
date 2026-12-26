@@ -1,13 +1,40 @@
 # Browser API terminal
 
-For a narrated screen recording, choose **View Demo** on the [public sandbox](https://tradestream.nick-efe-oni.dev/).
-Use the chapter selector to jump to buying (00:49), selling and portfolio
-checks (01:36), reservations and cancellation (02:15), fill policies (02:41),
-request testing (03:21) or practice and reset (04:12). Open Text walkthrough
-to select the exact commands. Later requests depend on earlier account state.
-Type `demo` there for the interactive step-by-step alternative.
-It uses a temporary guest account and simulated responses, not the Java backend.
-The authentication and two-account instructions below require the local stack.
+## Buy and sell in the sandbox
+
+Open the [public terminal](https://tradestream.nick-efe-oni.dev/) in a fresh tab. No login is required.
+**View Demo** plays the [narrated walkthrough](videos/README.md#walkthrough-chapters) without changing your account.
+Type `demo` for a separate guided session. Its final **Try in terminal** button puts a buy order in your prompt for review. Press Enter to submit it or Escape to discard it.
+
+To reproduce the first round trip yourself, run each line once, in order. If you submitted the guided buy already, reload before starting. The terminal fills in `$USER_ID` and `$ORDER_ID` for you.
+
+```text
+GET /api/orders/balances
+GET /api/quotes/AAPL
+POST /api/orders {"userId":"$USER_ID","ticker":"AAPL","side":"BUY","quantity":1,"type":"LIMIT","price":101,"timeInForce":"GTC"}
+expect 202
+GET /api/orders/$ORDER_ID
+GET /api/portfolio/$USER_ID/positions/AAPL
+POST /api/orders {"userId":"$USER_ID","ticker":"AAPL","side":"SELL","quantity":1,"type":"MARKET","timeInForce":"IOC"}
+GET /api/transactions/$USER_ID
+GET /api/orders/balances
+GET /api/portfolio/$USER_ID/positions
+GET /api/portfolio/$USER_ID/summary
+```
+
+| Checkpoint | Available cash | AAPL shares |
+| --- | ---: | ---: |
+| Fresh tab | $10,000 | 10 |
+| Limit buy fills at the $101 ask | $9,899 | 11 |
+| Market sale fills at the $99 bid | $9,998 | 10 |
+
+`expect 202` checks acceptance. Look for `FILLED` on the order and compare the two execution prices in the journal. The $2 difference explains why the share count returns to ten but cash falls. The portfolio summary excludes cash.
+
+For cancellation, fill policies and retries, see **Text walkthrough** in the player. Seeking moves the video, not your account. Use the earlier commands to recreate the required state. `clear` only clears the display; reloading resets the guest account.
+
+## Local gateway
+
+The rest of this guide uses the Java stack. Unlike the sandbox, the local book starts empty and orders need another participant to fill.
 
 [Start TradeStream](../README.md#run-locally) and open http://127.0.0.1:18080/. Use `help` for syntax, `routes` for endpoints grouped by service and `examples` for editable requests. The first health request runs automatically.
 
@@ -66,11 +93,12 @@ Only use `POST /api/orders/$ORDER_ID/cancel` on an open order. Poll `GET /api/or
 
 ## Input and safety
 
-Both identity commands prompt for a password.
-GET and POST use your session; curl requires explicit Authorization. Use refresh
-to rotate credentials. $ORDER_ID refers to the last accepted order, not a rejected
-attempt. Only active orders can be cancelled. Inspect state after a timeout before
-retrying a write. Use curl -H "Idempotency-Key: example-1" for deliberate retries.
+`register` and `login` prompt for a password. A placement that returns 202 sets
+`$ORDER_ID` even if matching later rejects the order. A 400 or 409 does not
+replace it. Inspect state after a timeout before retrying a write. For a
+retryable curl order include both `-H "Authorization: Bearer $TOKEN"` and
+`-H "Idempotency-Key: example-1"` on the first request. Reuse the exact body
+and key only for retries of that order.
 
 Supported curl subset: -X GET/POST, -i (browser-visible headers, excluding sensitive
 fields), -s/-S, -H (Authorization, Accept, Content-Type, Idempotency-Key) and one

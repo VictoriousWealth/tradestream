@@ -1,5 +1,7 @@
 # Gateway API (simulation v2)
 
+This reference is for the **local Java gateway**. The [public terminal](terminal.md#buy-and-sell-in-the-sandbox) interprets a subset of these paths in the browser. Its domain is not an API base URL. Type `routes` there to see supported requests.
+
 Base: `http://127.0.0.1:18080/api`. See the [browser walkthrough](terminal.md) for an end-to-end trade. Send JSON. POST /users/register and /auth/login take username and password. Login returns user_id, access_token and refresh_token. Send `Authorization: Bearer <access_token>` on protected requests. POST /auth/refresh with refreshToken returns a new pair and invalidates the previous session. POST /auth/logout revokes all sessions for the signed-in account.
 
 ## Orders

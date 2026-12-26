@@ -1,4 +1,10 @@
-# Local identity boundary
+# TradeStream identity boundaries
+
+## Public sandbox
+
+The [public terminal](../public-demo/README.md) runs as a simulated guest. The `$TOKEN` in the walkthrough is a placeholder for that guest, not a gateway credential. Do not enter real credentials. The [site headers](../public-demo/_headers) allow same-origin media and disable browser API connections. The [Worker](../public-demo/video.mjs) serves the recording, not requests to the local stack. Reloading resets the tab's simulated balances, orders and history.
+
+## Local gateway
 
 The gateway listens on loopback. The same-origin terminal and exact health route are public; registration, login and refresh use Redis IP limits. No browser cross-origin policy is enabled. The peer address, not a caller-supplied forwarding header, determines the limit. No reverse proxy is assumed.
 

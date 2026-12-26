@@ -12,16 +12,22 @@ The site runs on Cloudflare Workers Static Assets. It reuses the [v2 terminal](.
 
 ## Maintain the deployment
 
+Use the checked-in MP4 and WebVTT files for a normal site build. The local voice model and recording tools are only needed to change the film. For a site-only change, skip to [preview and publish](#preview-and-publish).
+
 Only `/walkthrough.mp4` needs Worker routing ahead of static files. The
 video handler serves single byte ranges from the bundled MP4. Keep the
 recording small because range requests buffer it in memory. Check that
 `curl -sS -D - -o /dev/null -r 0-1 https://tradestream.nick-efe-oni.dev/walkthrough.mp4`
 returns HTTP 206 and two bytes. Tests: `node --test scripts/video.test.mjs`.
 
+## Record a new walkthrough
+
 The [4:51 film](walkthrough.mp4) follows one real browser sandbox session.
 It uses local AI narration (Kokoro-82M MLX, British bf_emma, speed 0.97),
 without system speech, music, desktop capture or a paid API. The capture-only
 zoom reads the live input. Editorial holds follow the measured voice takes.
+
+Edit [story.cjs](story.cjs) first. It supplies the commands, narration, chapter titles and expected results. [The recorder](record.cjs) opens the **live public site**, not the local preview. Check that it serves the interface you intend to demonstrate.
 
 To rebuild on the production Mac, set `S` to Video Director Pro's scripts
 directory. Use its offline Kokoro environment with English data, Python 3.11,
@@ -37,9 +43,9 @@ node public-demo/record.cjs --proof
 node public-demo/record.cjs
 ```
 
-Review the MP4, command frame log, spoken amounts, scroll positions and last
-frame before releasing the take as `walkthrough.mp4` and its corresponding
-`edit/film.vtt` as `walkthrough.vtt`. Do not deploy the raw takes.
+The proof is a shortened, silent picture check. The full run writes `screen.mp4`, `commands.json` and `walkthrough.mp4` in a timestamped folder under `$D`. Review the command zooms, spoken amounts, scroll positions, captions and last frame. Release the approved MP4 as `public-demo/walkthrough.mp4` and its matching `$D/edit/film.vtt` as `public-demo/walkthrough.vtt`. Keep the raw takes out of the deployment. Update the [chapter guide](../docs/videos/README.md#walkthrough-chapters) and [delivery record](../docs/simulation-delivery.md#narrated-public-sandbox-tour) if the edit changes.
+
+## Preview and publish
 
 From the repository root with Node 22+ and Cloudflare access:
 
@@ -49,7 +55,7 @@ node public-demo/build.mjs
 npx wrangler dev --config public-demo/wrangler.jsonc --local
 ```
 
-Test the tour on desktop and mobile. Confirm the first order yields 11 AAPL and $9,899 cash, and reload resets the balance. Check that no fetch or XHR calls occur. The generated dist directory is ignored. The build only accepts the listed files. Never point the asset directory at the repository root.
+Open the URL printed by Wrangler and follow the [browser and video checks](../docs/test-strategy.md#browser-and-video-checks). Serve the generated `public-demo/dist/` directory, not the source HTML: the build inserts chapters and the transcript. The build only accepts the listed assets. Never point the asset directory at the repository root.
 
 Publishing is manual. Check the target account and custom domain before running:
 
