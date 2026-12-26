@@ -57,19 +57,19 @@
 </main>
 <dialog id="movie" aria-labelledby="movieTitle">
   <div class="tourbar">
-    <h2 id="movieTitle">Your first simulated trade</h2>
+    <h2 id="movieTitle">TradeStream walkthrough</h2>
     <button id="closeMovie" aria-label="Close video">&times;</button>
   </div>
-  <video id="walkthrough" controls muted playsinline preload="none" src="/walkthrough.mp4" aria-label="TradeStream screen recording with on-screen instructions"></video>
+  <video id="walkthrough" controls playsinline preload="none" src="/walkthrough.mp4" aria-label="TradeStream sandbox with AI narration">
+    <track kind="captions" srclang="en" label="English" src="/walkthrough.vtt">
+  </video>
+  <div class="chapters">
+    <select id="chapters" aria-label="Jump to chapter"><!-- chapters --></select>
+    <span>AI narration</span>
+  </div>
   <details>
     <summary>Text walkthrough</summary>
-    <ol>
-      <li>Click <code>examples</code> in the browser sandbox. No login is required.</li>
-      <li>Choose the first POST, a limit buy for one AAPL share at $101. Review it and press Enter.</li>
-      <li>Run <code>expect 202</code> to check acceptance. This alone does not confirm execution.</li>
-      <li>Run <code>GET /api/orders/$ORDER_ID</code>. Look for FILLED and zero remaining quantity.</li>
-      <li>Run <code>GET /api/portfolio/$USER_ID/positions/AAPL</code>. A fresh account now holds 11 shares instead of 10. Reload to reset.</li>
-    </ol>
+    <!-- transcript -->
   </details>
   <a id="directMovie" href="/walkthrough.mp4" hidden>Open the MP4 directly</a>
 </dialog>

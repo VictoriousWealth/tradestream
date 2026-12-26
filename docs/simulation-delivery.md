@@ -1,5 +1,30 @@
 # Simulation delivery record
 
+## Narrated public sandbox tour
+
+The seven-chapter tour replaces the short single-buy video. One real public
+browser session covers all sandbox routes, buy and sell orders, fill policies,
+holds, cancellations, retries, the journal, portfolio and terminal controls.
+Private backend services and credentials are not used. After two round trips
+the guest retains ten Apple shares and $9,988 of the initial $10,000.
+
+Production: local Kokoro bf_emma at 0.97, 82 measured speech cues and English
+captions. The recorder enlarges each live textarea value before Enter. All
+37 submitted commands held at full magnification for at least 31 frames.
+Proof review corrected the scroll target on long lists, wrapping of order
+fields, button contrast and the asynchronous tour opening. The final mix
+removes 60 ms of trailing padding. Picture and audio both end at 291.24 s.
+
+Verification: ten Node tests passed, including replay of the recorded API
+requests. The 7,281-frame H.264/AAC export passed media checks (-16.18 LUFS,
+-1.55 dBTP). Still intervals reflect deliberate reading holds. Review included
+sampled frames, local speech recognition and spot listening, not continuous
+human playback. Cloudflare served the identical 14,661,135-byte file and
+correct 206 ranges. Headless Chrome on the preview and live site verified
+audio decoding, captions, chapter seeking, replay, command transcript,
+unchanged guest state and interactive practice at 1360x850, 390x850 and
+844x390. No console errors or fetch/XHR calls occurred.
+
 ## Recorded sandbox tutorial
 
 Record a clean browser tab at the public terminal. Follow a single simulated

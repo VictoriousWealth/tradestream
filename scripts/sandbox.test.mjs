@@ -2,6 +2,27 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {request} from '../api-gateway/src/main/resources/static/request.js';
 import {createSandbox} from '../public-demo/sandbox.js';
+import story from '../public-demo/story.cjs';
+
+test('recorded requests still produce the narrated fills, holds and closing balance', async () => {
+  const {session,send} = createSandbox();
+  const results = {};
+  for (const [i,{command,id}] of story.shots.entries()) {
+    if (!/^(GET|POST|curl) /.test(command)) continue;
+    const {url,options} = request(command,'https://tradestream.nick-efe-oni.dev',session);
+    const response = send(url,options);
+    const data = results[id] = await response.json();
+    if (url.pathname === '/api/orders' && response.status === 202) session.orderId = data.id;
+    const output = response.status+' '+response.statusText+' '+JSON.stringify(data,null,2);
+    assert(output.includes(story.shots[i+1].match),id+': '+output);
+  }
+  assert.deepEqual(results.ledger.content.map(t=>[t.side,t.price]),[['SELL',99],['BUY',101]]);
+  assert.equal(results.ioc.status,'CANCELED');
+  assert.equal(results.partial.remainingQuantity,1);
+  assert.deepEqual(results.final.slice(0,2),[
+    {asset:'USD',available:9988,reserved:0},{asset:'AAPL',available:10,reserved:0}
+  ]);
+});
 
 function client() {
   const {session,send} = createSandbox();

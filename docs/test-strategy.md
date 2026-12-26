@@ -2,6 +2,9 @@
 
 For the [public sandbox](../public-demo/README.md), run `node --test scripts/sandbox.test.mjs scripts/video.test.mjs`
 and `node public-demo/build.mjs`. CI builds the site but does not publish it.
+The sandbox tests replay the narrated API calls in order, including the
+intentional errors, and check the closing cash and inventory. The site build
+checks caption text against the script before generating chapter links.
 Verify the walkthrough with desktop and mobile browsers and check session isolation.
 
 Run `node --test scripts/terminal.test.mjs` with Node 22+ for the browser request

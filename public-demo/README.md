@@ -1,6 +1,6 @@
 # TradeStream public demo
 
-[Open the sandbox](https://tradestream.nick-efe-oni.dev/) and choose **View Demo** to play a screen recording with on-screen instructions and a text alternative. Type `demo` for the separate interactive walkthrough. Watching the video never submits commands or changes your account.
+[Open the sandbox](https://tradestream.nick-efe-oni.dev/) and choose **View Demo** for a narrated recording. Pick a chapter, enable English captions or expand the command transcript. Type `demo` for separate interactive practice. Watching the video never submits commands or changes your account.
 
 The site runs on Cloudflare Workers Static Assets. It reuses the [v2 terminal](../api-gateway/src/main/resources/static) and parser, not the local backend. The site cannot access the owner's machine, Java services, database or keys. Commands stay in memory in one tab. Refresh to start over. No registration or real credentials are needed.
 
@@ -18,19 +18,33 @@ recording small because range requests buffer it in memory. Check that
 `curl -sS -D - -o /dev/null -r 0-1 https://tradestream.nick-efe-oni.dev/walkthrough.mp4`
 returns HTTP 206 and two bytes. Tests: `node --test scripts/video.test.mjs`.
 
-The [43.6-second recording](walkthrough.mp4) is a real public sandbox session,
-not the v1 architecture video. To make another take, use Chrome, FFmpeg,
-ffprobe and Playwright on Node's module path. Run `node public-demo/record.cjs --proof`
-for a shortened rehearsal, then `node public-demo/record.cjs`. Each creates a new
-ignored takes directory with the tab recording, measured cues and MP4.
-Only the capture tab receives the pointer and instruction overlays. Verify
-opening and closing frames, response text and pacing before replacing the
-release MP4. Keep the text walkthrough in index.html synchronized with it.
+The [4:51 film](walkthrough.mp4) follows one real browser sandbox session.
+It uses local AI narration (Kokoro-82M MLX, British bf_emma, speed 0.97),
+without system speech, music, desktop capture or a paid API. The capture-only
+zoom reads the live input. Editorial holds follow the measured voice takes.
+
+To rebuild on the production Mac, set `S` to Video Director Pro's scripts
+directory. Use its offline Kokoro environment with English data, Python 3.11,
+FFmpeg, Chrome and Playwright on Node's module path. Preserve previous takes
+outside the build directory before starting a new edit.
+
+```bash
+D=public-demo/takes/narrated
+node public-demo/story.cjs
+python3 "$S/takes.py" "$D/story.json" "$D/voice"
+python3 "$S/timeline.py" "$D/story.json" "$D/voice" "$D/edit"
+node public-demo/record.cjs --proof
+node public-demo/record.cjs
+```
+
+Review the MP4, command frame log, spoken amounts, scroll positions and last
+frame before releasing the take as `walkthrough.mp4` and its corresponding
+`edit/film.vtt` as `walkthrough.vtt`. Do not deploy the raw takes.
 
 From the repository root with Node 22+ and Cloudflare access:
 
 ```bash
-node --test scripts/terminal.test.mjs scripts/sandbox.test.mjs
+node --test scripts/terminal.test.mjs scripts/sandbox.test.mjs scripts/video.test.mjs
 node public-demo/build.mjs
 npx wrangler dev --config public-demo/wrangler.jsonc --local
 ```

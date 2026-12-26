@@ -1,6 +1,10 @@
 # Browser API terminal
 
-For a screen recording, choose **View Demo** on the [public sandbox](https://tradestream.nick-efe-oni.dev/).
+For a narrated screen recording, choose **View Demo** on the [public sandbox](https://tradestream.nick-efe-oni.dev/).
+Use the chapter selector to jump to buying (00:49), selling and portfolio
+checks (01:36), reservations and cancellation (02:15), fill policies (02:41),
+request testing (03:21) or practice and reset (04:12). Open Text walkthrough
+to select the exact commands. Later requests depend on earlier account state.
 Type `demo` there for the interactive step-by-step alternative.
 It uses a temporary guest account and simulated responses, not the Java backend.
 The authentication and two-account instructions below require the local stack.

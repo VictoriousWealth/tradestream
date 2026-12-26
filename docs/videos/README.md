@@ -1,7 +1,9 @@
 # TradeStream video demo
 
-For **v2 website instructions**, [watch the screen recording](../../public-demo/walkthrough.mp4)
-or select **View Demo** in the [public terminal](https://tradestream.nick-efe-oni.dev/).
+For **v2 website instructions**, [watch the narrated recording](https://tradestream.nick-efe-oni.dev/walkthrough.mp4)
+or select **View Demo** in the [public terminal](https://tradestream.nick-efe-oni.dev/)
+for chapters, a transcript and [captions](../../public-demo/walkthrough.vtt).
+The 4:51 walkthrough uses local Kokoro AI speech and no music.
 The film below covers the original matching design instead.
 
 [![One order. A whole system.](desktop.jpg)](desktop.mp4)

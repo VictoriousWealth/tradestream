@@ -1,0 +1,396 @@
+WEBVTT
+
+1
+00:00:00.160 --> 00:00:03.760
+What happens if we buy one Apple share,
+then sell it straight back?
+
+2
+00:00:04.160 --> 00:00:08.080
+This is TradeStream. Everything
+here is simulated in this tab.
+
+3
+00:00:08.480 --> 00:00:11.280
+Use the corner arrows to give
+the terminal more room.
+
+4
+00:00:11.680 --> 00:00:14.560
+Run the health check with dash
+i to see the headers.
+
+5
+00:00:14.880 --> 00:00:17.040
+The status is up. We can start.
+
+6
+00:00:17.440 --> 00:00:20.240
+Type H E, then press
+Tab to complete help.
+
+7
+00:00:20.560 --> 00:00:24.320
+Here are the shortcuts.
+Enter sends one command at a time.
+
+8
+00:00:24.720 --> 00:00:27.520
+Who am I? This command
+shows the current account.
+
+9
+00:00:27.840 --> 00:00:30.760
+Our ID is demo. No password needed.
+
+10
+00:00:31.160 --> 00:00:34.080
+Routes groups the available
+requests by service.
+
+11
+00:00:34.400 --> 00:00:37.040
+Click the instruments line
+to put it in the prompt.
+
+12
+00:00:37.440 --> 00:00:39.720
+Check the path before pressing Enter.
+
+13
+00:00:40.040 --> 00:00:42.240
+Six symbols. The first one is Apple.
+
+14
+00:00:42.640 --> 00:00:44.920
+Before we trade, how much can we spend?
+
+15
+00:00:45.240 --> 00:00:48.600
+We have $10,000 in cash
+and ten Apple shares.
+
+16
+00:00:49.000 --> 00:00:51.920
+Get a quote for Apple.
+The last part is the ticker.
+
+17
+00:00:52.240 --> 00:00:57.640
+Buyers bid $99. Sellers ask $101.
+Five shares on each side.
+
+18
+00:00:58.040 --> 00:01:01.000
+Instead of typing out an order,
+open examples.
+
+19
+00:01:01.320 --> 00:01:05.000
+Pick the first POST. It fills
+in the details without sending them.
+
+20
+00:01:05.400 --> 00:01:09.600
+Buy one Apple share with a limit
+of $101. Press Enter.
+
+21
+00:01:09.920 --> 00:01:13.520
+202 means accepted.
+Did the order actually fill?
+
+22
+00:01:13.920 --> 00:01:17.160
+First, test the response
+code with expect 202.
+
+23
+00:01:17.480 --> 00:01:20.160
+Pass. That checks acceptance,
+not execution.
+
+24
+00:01:20.560 --> 00:01:24.480
+Use the order ID variable to look
+up the last accepted order.
+
+25
+00:01:24.800 --> 00:01:27.680
+There it is. Filled,
+with one bought and zero left.
+
+26
+00:01:28.080 --> 00:01:31.680
+Use your user ID and the ticker
+to check just this position.
+
+27
+00:01:32.000 --> 00:01:36.280
+Eleven shares now. The average cost
+includes the ten we started with.
+
+28
+00:01:36.680 --> 00:01:40.800
+Sell one at market. Leave out the price.
+Use immediate or cancel.
+
+29
+00:01:41.120 --> 00:01:44.600
+One sold. To see what we got for it,
+check the transactions.
+
+30
+00:01:45.000 --> 00:01:47.800
+Transactions show trades
+that actually happened.
+
+31
+00:01:48.120 --> 00:01:52.720
+Newest first.
+We sold at $99 after buying at $101.
+
+32
+00:01:53.120 --> 00:01:55.760
+So did we break even?
+Check the cash again.
+
+33
+00:01:56.080 --> 00:01:59.040
+Ten shares as before,
+but cash is down two dollars.
+
+34
+00:01:59.440 --> 00:02:02.520
+Drop the ticker from the path
+to see all six positions.
+
+35
+00:02:02.840 --> 00:02:06.800
+Apple is marked at the last trade.
+The other stocks are unchanged.
+
+36
+00:02:07.200 --> 00:02:10.320
+The portfolio summary adds up
+the holdings, not the cash.
+
+37
+00:02:10.640 --> 00:02:15.000
+Realised is the loss on the sale.
+Unrealised is on shares we still own.
+
+38
+00:02:15.400 --> 00:02:19.200
+What if we only offer $90?
+Leave it good till cancelled.
+
+39
+00:02:19.520 --> 00:02:23.240
+New means the order is open.
+Nobody sells at that price here.
+
+40
+00:02:23.640 --> 00:02:25.960
+See how that affects our spending power.
+
+41
+00:02:26.280 --> 00:02:28.680
+Ninety dollars are reserved, not spent.
+
+42
+00:02:29.080 --> 00:02:31.680
+Cancel the open order using its ID.
+
+43
+00:02:32.000 --> 00:02:34.320
+Cancelled. No shares changed hands.
+
+44
+00:02:34.720 --> 00:02:36.560
+Check that the hold is gone.
+
+45
+00:02:36.880 --> 00:02:41.000
+All $9,998 are available again.
+
+46
+00:02:41.400 --> 00:02:45.160
+Try six shares.
+Fill or kill requires all six at once.
+
+47
+00:02:45.480 --> 00:02:48.560
+Rejected. Only five are
+available per request.
+
+48
+00:02:48.960 --> 00:02:51.800
+Change just the policy
+to immediate or cancel.
+
+49
+00:02:52.120 --> 00:02:55.360
+Five filled. Cancelled refers
+to the one we could not buy.
+
+50
+00:02:55.760 --> 00:02:58.720
+Now offer six back at the bid,
+good till cancelled.
+
+51
+00:02:59.040 --> 00:03:02.440
+Five sold. Partially filled
+means one is still for sale.
+
+52
+00:03:02.840 --> 00:03:05.360
+This time the hold is on shares,
+not dollars.
+
+53
+00:03:05.680 --> 00:03:09.120
+Nine available and one reserved.
+Together that makes ten.
+
+54
+00:03:09.520 --> 00:03:11.680
+Cancel just the outstanding share.
+
+55
+00:03:12.000 --> 00:03:14.680
+The five completed
+sales stay on the order.
+
+56
+00:03:15.080 --> 00:03:17.400
+Can we sell eleven when we only own ten?
+
+57
+00:03:17.720 --> 00:03:21.440
+No. The balance check stops us
+before another order is created.
+
+58
+00:03:21.840 --> 00:03:24.560
+Switch to curl,
+without an authorisation header.
+
+59
+00:03:24.880 --> 00:03:28.800
+Unauthorised. Unlike the shortcuts,
+curl needs an explicit token.
+
+60
+00:03:29.200 --> 00:03:33.200
+Use Shift and Enter for a new line.
+Add the demo token as shown.
+
+61
+00:03:33.520 --> 00:03:37.040
+Our orders appear newest first,
+even the ones we cancelled.
+
+62
+00:03:37.440 --> 00:03:40.880
+Give this low bid a unique
+key so we can safely retry it.
+
+63
+00:03:41.200 --> 00:03:44.640
+Order seven is open.
+Imagine we missed that response.
+
+64
+00:03:45.040 --> 00:03:48.080
+Resend the identical
+request with the same key.
+
+65
+00:03:48.400 --> 00:03:52.040
+Still order seven.
+The retry did not create another order.
+
+66
+00:03:52.440 --> 00:03:54.960
+What if we change the price
+but reuse the key?
+
+67
+00:03:55.280 --> 00:03:57.880
+Conflict. A different
+order needs a fresh key.
+
+68
+00:03:58.280 --> 00:04:00.760
+Cancel order seven to release its hold.
+
+69
+00:04:01.080 --> 00:04:04.080
+Cancelled. Let us check
+the cost of the entire session.
+
+70
+00:04:04.480 --> 00:04:08.000
+We bought and sold six shares
+in total, two dollars apart.
+
+71
+00:04:08.320 --> 00:04:12.280
+That cost twelve dollars. Ten shares
+remain, with nothing reserved.
+
+72
+00:04:12.680 --> 00:04:15.040
+History lists the commands
+you can recall.
+
+73
+00:04:15.360 --> 00:04:18.240
+Requests with authorisation
+headers are left out.
+
+74
+00:04:18.640 --> 00:04:22.360
+Press Up to recall a command,
+and Down to return to your draft.
+
+75
+00:04:22.760 --> 00:04:26.160
+Escape or Control C discards
+an unfinished command.
+
+76
+00:04:26.560 --> 00:04:29.240
+Clear the screen with clear,
+or use Control L.
+
+77
+00:04:29.560 --> 00:04:32.760
+That only clears the display.
+The account is still here.
+
+78
+00:04:33.160 --> 00:04:35.280
+For guided practice, type demo.
+
+79
+00:04:35.600 --> 00:04:39.000
+This tour uses a separate account.
+Step through the trade.
+
+80
+00:04:39.400 --> 00:04:42.720
+Go back to review a step,
+or continue to the last page.
+
+81
+00:04:43.120 --> 00:04:46.000
+Try in terminal brings
+the order back for editing.
+
+82
+00:04:46.400 --> 00:04:50.040
+Reload the page for a fresh account.
+Now try your own price.

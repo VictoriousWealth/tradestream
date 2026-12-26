@@ -18,7 +18,7 @@ dialog::backdrop { background:#03080dc9; backdrop-filter:blur(5px) }
 .tourbar { display:flex; align-items:center; justify-content:space-between; padding:14px 24px; font-size:14px }
 #progress { color:var(--mint); letter-spacing:.08em; font-size:12px }
 #close,#closeMovie { font-size:25px; line-height:1; padding:6px; color:var(--dim) }
-#movie { container-type:inline-size; width:min(960px,96vw,calc((94dvh - 194px) * 4 / 3)); min-width:min(96vw,440px) }
+#movie { container-type:inline-size; width:min(960px,96vw,calc((94dvh - 234px) * 4 / 3)); min-width:min(96vw,440px) }
 #movieTitle { margin:0; font-size:clamp(16px,2.5vw,21px); letter-spacing:-.04em }
 /* Leave space below the recorded instructions for native playback controls. */
 #walkthrough {
@@ -28,6 +28,14 @@ dialog::backdrop { background:#03080dc9; backdrop-filter:blur(5px) }
 #movie details { padding:12px 20px; font-size:14px; overflow-wrap:anywhere }
 #movie summary { color:var(--dim); cursor:pointer }
 #movie li { margin-bottom:8px }
+#movie h3 { margin:18px 0 6px; color:var(--mint) }
+#movie ol { margin:0; padding-left:22px }
+#movie li code { display:block; margin-top:5px; user-select:all }
+.chapters { display:flex; align-items:center; gap:10px; padding:8px 16px 0; font-size:12px; color:var(--dim) }
+#chapters {
+  min-width:0; flex:1; font:inherit; background:var(--base); color:var(--mint);
+  border:1px solid var(--line); padding:7px; border-radius:5px;
+}
 #directMovie { color:var(--mint); margin:0 20px 14px }
 @media(max-height:480px) {
   #movie { width:min(95vw,calc((94dvh - 114px) * 4 / 3)); min-width:0 }

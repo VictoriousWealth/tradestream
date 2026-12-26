@@ -35,8 +35,19 @@ const dialog = document.getElementById('tour');
 const el = id => document.getElementById(id);
 const movie = el('movie');
 const video = el('walkthrough');
+const chapters = el('chapters');
+chapters.onchange = () => {
+  video.currentTime = Number(chapters.value);
+  movie.scrollTop = 0;
+  video.play().catch(() => { el('directMovie').hidden = false; });
+};
+video.ontimeupdate = () => {
+  if (document.activeElement === chapters) return;
+  chapters.selectedIndex = Array.from(chapters.options).findLastIndex(o=>Number(o.value)<=video.currentTime);
+};
 export function playVideo() {
   movie.showModal();
+  chapters.selectedIndex = 0;
   movie.scrollTop = 0;
   video.currentTime = 0;
   video.play().catch(() => {

@@ -1,6 +1,6 @@
 # TradeStream v2
 
-**[Try the public terminal](https://tradestream.nick-efe-oni.dev/)** and select **View Demo** to [watch a simulated trade](https://tradestream.nick-efe-oni.dev/walkthrough.mp4), or type `demo` for the interactive tour. No login or installation is needed. This [browser sandbox](public-demo/README.md) simulates responses in your tab. Run the full backend locally to test the Java services.
+**[Try the public terminal](https://tradestream.nick-efe-oni.dev/)** and select **View Demo** for the [narrated walkthrough](https://tradestream.nick-efe-oni.dev/walkthrough.mp4) (4:51). Buy and sell, reconcile positions and cash, cancel open orders and test retries. The site includes chapters, English captions and a command transcript. Type `demo` for interactive practice. No login or installation is needed. The [browser sandbox](public-demo/README.md) simulates responses in your tab. Run the full backend locally to test the Java services.
 
 TradeStream is a local paper trading simulator with a browser API terminal. Place a limit order, see the cash or shares it reserves, match it from a second account and follow the fill into the journal, portfolio and price candles. No brokerage connection or real money.
 
