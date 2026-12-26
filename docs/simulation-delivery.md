@@ -1,5 +1,33 @@
 # Simulation delivery record
 
+## Recorded sandbox tutorial
+
+Record a clean browser tab at the public terminal. Follow a single simulated
+AAPL buy from the examples list to its order result and new position. The
+header button will play this capture; the demo command keeps the guided tour.
+No desktop, microphone, session credentials or private gateway data are needed.
+The proof showed initial page load. Locate the first caption in the recorded
+frames, zoom the text and move the pointer off the execution response.
+The first full take exceeded the cue detector buffer. Restrict detection to the
+opening and show the pointer only while pointing, not during page scroll.
+On the release take, frame 36 at 25 fps is the first instruction. Trimmed the
+loading frames and trailing idle time for a 43.6-second silent H.264 MP4.
+The first mobile pause check showed controls covering the last instruction.
+Reserve player space below the capture and handle media errors on the video.
+The local Cloudflare preview passed playback, seek, replay and account isolation
+at 1360x850, 390x850 and 844x390. Size the landscape heading to the dialog.
+All seven sandbox and terminal tests passed.
+The initial live deployment passed the same browser checks, but an HTTP
+bytes=0-1 probe returned the entire recording. Route the MP4 through a
+range handler and exercise it in CI before rechecking the live response.
+
+Release verification: all nine Node tests passed. The live MP4 returned
+206 for the first two and last 64 bytes, and 200 for the full 1,659,389
+bytes. All three responses matched the local export byte for byte.
+Headless Chrome repeated all three viewport checks on the custom domain.
+Playback, seek, replay, close, the text alternative and the interactive
+`demo` command passed with no console errors, fetch or XHR calls.
+
 ## Public terminal sandbox
 
 Target: tradestream.nick-efe-oni.dev on Cloudflare Workers Static Assets.

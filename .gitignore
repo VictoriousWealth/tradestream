@@ -8,6 +8,7 @@
 .venv/
 .wrangler/
 /public-demo/dist/
+/public-demo/takes/
 
 # Docker
 *.env

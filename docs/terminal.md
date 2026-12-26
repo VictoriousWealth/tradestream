@@ -1,6 +1,7 @@
 # Browser API terminal
 
-For a quick tour, choose **View Demo** on the [public sandbox](https://tradestream.nick-efe-oni.dev/).
+For a screen recording, choose **View Demo** on the [public sandbox](https://tradestream.nick-efe-oni.dev/).
+Type `demo` there for the interactive step-by-step alternative.
 It uses a temporary guest account and simulated responses, not the Java backend.
 The authentication and two-account instructions below require the local stack.
 

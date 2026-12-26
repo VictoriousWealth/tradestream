@@ -17,7 +17,23 @@ dialog {
 dialog::backdrop { background:#03080dc9; backdrop-filter:blur(5px) }
 .tourbar { display:flex; align-items:center; justify-content:space-between; padding:14px 24px; font-size:14px }
 #progress { color:var(--mint); letter-spacing:.08em; font-size:12px }
-#close { font-size:25px; line-height:1; padding:6px; color:var(--dim) }
+#close,#closeMovie { font-size:25px; line-height:1; padding:6px; color:var(--dim) }
+#movie { container-type:inline-size; width:min(960px,96vw,calc((94dvh - 194px) * 4 / 3)); min-width:min(96vw,440px) }
+#movieTitle { margin:0; font-size:clamp(16px,2.5vw,21px); letter-spacing:-.04em }
+/* Leave space below the recorded instructions for native playback controls. */
+#walkthrough {
+  display:block; width:100%; height:calc(75cqw + 68px); background:var(--base);
+  object-fit:contain; object-position:center top;
+}
+#movie details { padding:12px 20px; font-size:14px; overflow-wrap:anywhere }
+#movie summary { color:var(--dim); cursor:pointer }
+#movie li { margin-bottom:8px }
+#directMovie { color:var(--mint); margin:0 20px 14px }
+@media(max-height:480px) {
+  #movie { width:min(95vw,calc((94dvh - 114px) * 4 / 3)); min-width:0 }
+  #movie .tourbar { padding:3px 12px }
+  #movieTitle { font-size:clamp(13px,5cqw,18px) }
+}
 dialog section { border-block:1px solid var(--line); padding:24px }
 h2 { margin:0 0 10px; font-size:clamp(22px,4vw,30px); letter-spacing:-.055em; line-height:1.25 }
 dialog p { color:#b7c6d7; font-size:14px; min-height:4.8em }

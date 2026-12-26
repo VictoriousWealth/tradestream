@@ -31,8 +31,24 @@ const steps = [
   ['Follow the money','You started with $10,000 and ten AAPL shares. Buying one share moved $101 out of cash and raised your holding to eleven.',examples[6]],
   ['Try it yourself','This walkthrough used a separate sandbox. The next button puts the same request in your terminal. Edit the price or press Enter to run it.',buy]
 ];
-const dialog = document.querySelector('dialog');
+const dialog = document.getElementById('tour');
 const el = id => document.getElementById(id);
+const movie = el('movie');
+const video = el('walkthrough');
+export function playVideo() {
+  movie.showModal();
+  movie.scrollTop = 0;
+  video.currentTime = 0;
+  video.play().catch(() => {
+    if (movie.open) el('directMovie').hidden = false;
+  });
+}
+el('closeMovie').onclick = () => movie.close();
+movie.addEventListener('close', () => {
+  video.pause();
+  movie.querySelector('details').open = false;
+});
+video.addEventListener('error', () => { el('directMovie').hidden = false; });
 let index = 0, results = [];
 function render() {
   const [title,description,command] = steps[index];

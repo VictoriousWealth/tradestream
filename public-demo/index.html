@@ -55,7 +55,25 @@
     <span id="status" class="ok">Sandbox</span><span id="timing" aria-live="polite"></span>
   </footer>
 </main>
-<dialog aria-labelledby="stepTitle">
+<dialog id="movie" aria-labelledby="movieTitle">
+  <div class="tourbar">
+    <h2 id="movieTitle">Your first simulated trade</h2>
+    <button id="closeMovie" aria-label="Close video">&times;</button>
+  </div>
+  <video id="walkthrough" controls muted playsinline preload="none" src="/walkthrough.mp4" aria-label="TradeStream screen recording with on-screen instructions"></video>
+  <details>
+    <summary>Text walkthrough</summary>
+    <ol>
+      <li>Click <code>examples</code> in the browser sandbox. No login is required.</li>
+      <li>Choose the first POST, a limit buy for one AAPL share at $101. Review it and press Enter.</li>
+      <li>Run <code>expect 202</code> to check acceptance. This alone does not confirm execution.</li>
+      <li>Run <code>GET /api/orders/$ORDER_ID</code>. Look for FILLED and zero remaining quantity.</li>
+      <li>Run <code>GET /api/portfolio/$USER_ID/positions/AAPL</code>. A fresh account now holds 11 shares instead of 10. Reload to reset.</li>
+    </ol>
+  </details>
+  <a id="directMovie" href="/walkthrough.mp4" hidden>Open the MP4 directly</a>
+</dialog>
+<dialog id="tour" aria-labelledby="stepTitle">
   <div class="tourbar">
     <span id="progress"></span>
     <button id="close" aria-label="Close demo">&times;</button>

@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test scripts/terminal.test.mjs scripts/sandbox.test.mjs
+      - run: node --test scripts/terminal.test.mjs scripts/sandbox.test.mjs scripts/video.test.mjs
       - run: node public-demo/build.mjs
       - run: bash scripts/unit.sh
       - run: bash scripts/start.sh

@@ -339,7 +339,7 @@ el('expand').onclick = () => {
   el('expand').setAttribute('aria-pressed',document.body.classList.toggle('expanded'));
   ready();
 };
-if (demo) el('demo').onclick = () => demo.showDemo(suggest);
+if (demo) el('demo').onclick = demo.playVideo;
 el('host').textContent = demo ? 'tradestream  /  sandbox' : location.host + '  /  gateway';
 banner();
 line.value = 'curl /actuator/health';

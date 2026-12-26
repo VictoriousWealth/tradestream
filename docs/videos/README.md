@@ -1,5 +1,9 @@
 # TradeStream video demo
 
+For **v2 website instructions**, [watch the screen recording](../../public-demo/walkthrough.mp4)
+or select **View Demo** in the [public terminal](https://tradestream.nick-efe-oni.dev/).
+The film below covers the original matching design instead.
+
 [![One order. A whole system.](desktop.jpg)](desktop.mp4)
 
 [Watch / download MP4](desktop.mp4) · [Watch on the portfolio](https://nick-efe-oni.dev/projects/tradestream.html#demo)

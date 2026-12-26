@@ -6,7 +6,7 @@ const web = root + '../api-gateway/src/main/resources/static/';
 const output = root + 'dist/';
 const files = new Map([
   ...['terminal.js','terminal.css','request.js'].map(file => [file,web]),
-  ...['index.html','demo.css','demo.js','sandbox.js','_headers'].map(file => [file,root])
+  ...['index.html','demo.css','demo.js','sandbox.js','walkthrough.mp4','_headers'].map(file => [file,root])
 ]);
 await mkdir(output,{recursive:true});
 for (const entry of await readdir(output,{withFileTypes:true})) {
